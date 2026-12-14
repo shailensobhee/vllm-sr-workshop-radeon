@@ -29,3 +29,10 @@ Mean latency direct, thinking off: 0.8B 0.268 s vs 2B 0.288 s (n=12).
 Factual errors 0.8B: Paris = "Europe/London"; "366 days in a non-leap year"; Win10 lock = "Win+P". 2B: PowerPoint ext = "xxppt". 0.8B: 3/12 wrong, 2B: 1/12.
 Raw answers: data/ab_08b.json, data/ab_2b.json. Fleet restored to 2B/4B/9B.
 DECISION 2026-12-13 (Shailen, option 1): keep Qwen3.5-2B / 4B / 9B. 0.8B rejected (3/12 factual errors vs 1/12).
+
+## 2026-12-14 build complete (repo shailensobhee/vllm-sr-workshop-radeon, private, main 0bc10f9)
+- Clean-state notebook run (no backends, no router state): exit 0. Fleet 442 s, serve 13 s, 30/30 requests, split 2B 40% / 4B 23% / 9B 37%, $0.003696 vs $0.006345 = 41.8% saved (notional), 5 over-routes.
+- Routing overhead 176 ms median (20 distinct prompts, max_tokens=1, routed vs direct 2B). Same-prompt repeats measured -2 ms: do not use.
+- Bonus guardrail notebook (keyword + fast_response, priority 1000) executed: 2 blocked with model None, legit + greeting routed normally, config restored.
+- Deck 24 slides, PDF embeds Klavika Regular/Bold only, two vision passes clean.
+- Open: real W7900 run (homedev offline), speaker names, Wi-Fi slide values.

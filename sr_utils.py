@@ -257,3 +257,96 @@ def usage(since_s):
     """Spend + savings the router recorded in the last since_s seconds (`vllm-sr usage`)."""
     import math
     return json.loads(cli("usage", "--since", f"{math.ceil(since_s)}s", "--json").stdout)
+
+
+# ---------------------------------------------------------------------------
+# Part 7-8: Mixture of Models (MoM) modes, scored against known answers.
+# ---------------------------------------------------------------------------
+MOM_SUFFIX = ("\n\nShow your working briefly, then give the final answer on the last line "
+              "as: ANSWER: <answer>")
+SMALL, LARGE = "Qwen/Qwen3.5-2B", "Qwen/Qwen3.5-9B"
+
+
+def load_mom_eval(path=None):
+    """12 easy facts (hand-written) + 12 multi-step maths problems (GSM8K test split)."""
+    return json.load(open(path or os.path.join(HERE, "data", "mom", "mom_eval.json")))
+
+
+def grade(item, text):
+    """True if the last 'ANSWER:' line holds the known answer (number match for maths)."""
+    import re
+    if not text:
+        return False
+    found = re.findall(r"ANSWER:\s*(.+)", text)
+    last = (found[-1] if found else text.strip().splitlines()[-1]).replace(",", "").replace("$", "")
+    if item["kind"] == "hard":
+        nums = re.findall(r"-?\d+(?:\.\d+)?", last)
+        return bool(nums) and abs(float(nums[-1]) - float(item["a"])) < 1e-6
+    return item["a"].lower() in last.lower() or item["a"].lower() in text.lower()[-200:]
+
+
+def ask_mom(item, model, max_tokens=1024):
+    """One request through the router. Returns correctness, cost, latency, and which models ran."""
+    t0 = time.time()
+    r = requests.post(f"{ROUTER}/v1/chat/completions", timeout=600, json={
+        "model": model, "messages": [{"role": "user", "content": item["q"] + MOM_SUFFIX}],
+        "max_tokens": max_tokens, "temperature": 0,
+        "chat_template_kwargs": {"enable_thinking": False}})
+    r.raise_for_status()                      # a failed request must stop the run, never score as "wrong"
+    d = r.json()
+    text = d["choices"][0]["message"]["content"]
+    trace = d.get("fusion") or d.get("flow") or {}
+    if "fusion" in d:
+        calls = len(trace.get("responses", [])) + 1                       # panel + judge
+    elif "flow" in d:
+        calls = sum(len(s.get("models", [])) for s in trace.get("plan", {}).get("steps", [])) + 1  # steps + final
+    else:
+        calls = None                                                        # single call, or cascade (see logs)
+    return {"mode": model, "kind": item["kind"], "q": item["q"], "correct": grade(item, text),
+            "final_model": d.get("model"), "calls": calls,
+            "cost_usd": float(r.headers.get("x-vsr-cost", 0) or 0),
+            "tokens": (d.get("usage") or {}).get("total_tokens", 0),
+            "latency_s": time.time() - t0, "truncated": d["choices"][0].get("finish_reason") == "length",
+            "answer": text}
+
+
+def run_mom(items, model, workers=4):
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(workers) as ex:
+        rows = list(ex.map(lambda it: ask_mom(it, model), items))
+    ok = sum(r["correct"] for r in rows)
+    print(f"{model:18s} {ok:2d}/{len(rows)} correct")
+    return rows
+
+
+def mom_table(results):
+    """results: {label: rows}. Prints accuracy, cost, tokens, latency, escalation vs the two baselines."""
+    import statistics
+    print(f"{'mode':20s} {'acc':>5s} {'easy':>5s} {'hard':>5s} {'cost $':>10s} {'tokens':>7s} "
+          f"{'p50 s':>6s} {'p90 s':>6s} {'left 2B':>8s}")
+    out = {}
+    for label, rows in results.items():
+        lat = sorted(r["latency_s"] for r in rows)
+        acc = sum(r["correct"] for r in rows) / len(rows)
+        esc = sum(r["final_model"] != SMALL for r in rows) / len(rows)
+        out[label] = {"accuracy": acc, "cost": sum(r["cost_usd"] for r in rows),
+                      "tokens": sum(r["tokens"] for r in rows), "p50": statistics.median(lat),
+                      "p90": lat[int(0.9 * (len(lat) - 1))], "left_small": esc}
+        o = out[label]
+        print(f"{label:20s} {acc:5.0%} {sum(r['correct'] for r in rows if r['kind']=='easy'):5d} "
+              f"{sum(r['correct'] for r in rows if r['kind']=='hard'):5d} {o['cost']:10.6f} {o['tokens']:7d} "
+              f"{o['p50']:6.1f} {o['p90']:6.1f} {esc:8.0%}")
+    return out
+
+
+def cascade_escalations(since_s):
+    """How far each cascade request climbed, read from the router's own looper log."""
+    from collections import Counter
+    log = _docker("logs", "--since", f"{int(since_s) + 1}s", "vllm-sr-router-container").stdout
+    final, attempts = Counter(), Counter()
+    for line in log.splitlines():
+        if '"looper_execution_completed"' in line and '"escalate"' in line:
+            d = json.loads(line)
+            final[d.get("selected_model")] += 1
+            attempts[d.get("physical_calls")] += 1
+    return final, attempts

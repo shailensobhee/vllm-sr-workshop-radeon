@@ -1,0 +1,263 @@
+version: v0.5
+listeners:
+- name: http-8899
+  address: 0.0.0.0
+  port: 8899
+  timeout: 300s
+global:
+  router:
+    headers:
+      debug: any
+  plugins:
+  - type: router_replay
+    configuration:
+      enabled: true
+      cost_baseline_model: Qwen/Qwen3.5-9B
+  integrations:
+    looper:
+      max_response_bytes_mb: 32
+      flow:
+        state:
+          store_backend: memory
+          ttl_seconds: 1800
+providers:
+  defaults:
+    model: Qwen/Qwen3.5-2B
+  models:
+  - name: Qwen/Qwen3.5-2B
+    param_size: 2B
+    reasoning:
+      family: qwen3
+    pricing:
+      currency: USD
+      prompt_per_1m: 0.05
+      completion_per_1m: 0.2
+    backend_refs:
+    - name: small
+      provider: vllm
+      endpoint: qwen35-2b:8001
+      protocol: http
+      weight: 100
+  - name: Qwen/Qwen3.5-4B
+    param_size: 4B
+    reasoning:
+      family: qwen3
+    pricing:
+      currency: USD
+      prompt_per_1m: 0.1
+      completion_per_1m: 0.4
+    backend_refs:
+    - name: medium
+      provider: vllm
+      endpoint: qwen35-4b:8002
+      protocol: http
+      weight: 100
+  - name: Qwen/Qwen3.5-9B
+    param_size: 9B
+    reasoning:
+      family: qwen3
+    pricing:
+      currency: USD
+      prompt_per_1m: 0.3
+      completion_per_1m: 1.2
+    backend_refs:
+    - name: large
+      provider: vllm
+      endpoint: qwen35-9b:8003
+      protocol: http
+      weight: 100
+recipes:
+- name: default
+  signals:
+    keywords:
+    - name: explicit_deep_dive
+      operator: OR
+      method: regex
+      case_sensitive: false
+      keywords:
+      - \bstep[- ]by[- ]step\b
+      - \bprove\b
+      - \bderive\b
+    systemone:
+    - name: task
+      description: What kind of work the request asks for.
+      question:
+        type: choice
+        instructions: What kind of work does this request ask for?
+        choices:
+        - key: chat
+          description: Casual conversation, greetings, thanks or everyday advice
+        - key: facts
+          description: Looking up a simple fact, name, date, number or definition
+        - key: writing
+          description: Writing, rewriting, translating or summarizing text
+        - key: code
+          description: Writing, explaining, reviewing or debugging code
+        - key: stem
+          description: A mathematics, science or engineering problem
+        - key: analysis
+          description: Comparing options, planning or reasoning through a question
+    - name: depth
+      description: How much reasoning the request needs.
+      question:
+        type: choice
+        instructions: How much reasoning does a strong expert need to answer this
+          request well?
+        choices:
+        - key: instant
+          description: Answer immediately, with no thinking
+        - key: light
+          description: A little thought, one or two simple steps
+        - key: multi_step
+          description: Multi-step reasoning or a careful check
+        - key: deep
+          description: Deep expert reasoning on a hard problem
+  decisions:
+  - name: hard-to-large
+    description: Code, maths or anything needing multi-step reasoning goes to the
+      9B.
+    priority: 300
+    rules:
+      operator: OR
+      on_unknown: no_match
+      conditions:
+      - type: keyword
+        name: explicit_deep_dive
+      - type: systemone
+        name: depth
+        label: multi_step
+      - type: systemone
+        name: depth
+        label: deep
+      - type: systemone
+        name: task
+        label: code
+      - type: systemone
+        name: task
+        label: stem
+    modelRefs:
+    - model: Qwen/Qwen3.5-9B
+      use_reasoning: false
+  - name: medium-to-4b
+    description: Writing and light analysis go to the 4B.
+    priority: 200
+    rules:
+      operator: OR
+      on_unknown: no_match
+      conditions:
+      - type: systemone
+        name: task
+        label: writing
+      - type: systemone
+        name: task
+        label: analysis
+    modelRefs:
+    - model: Qwen/Qwen3.5-4B
+      use_reasoning: false
+  - name: easy-to-small
+    description: Everything else (chat, quick facts) goes to the 2B.
+    priority: 100
+    rules:
+      operator: AND
+      conditions: []
+    modelRefs:
+    - model: Qwen/Qwen3.5-2B
+      use_reasoning: false
+- name: cascade
+  decisions:
+  - name: cascade-small-first
+    description: Try 2B, then 4B, then 9B until the answer is confident.
+    priority: 100
+    rules: &id001
+      operator: AND
+      conditions: []
+    modelRefs:
+    - model: Qwen/Qwen3.5-2B
+      use_reasoning: false
+    - model: Qwen/Qwen3.5-4B
+      use_reasoning: false
+    - model: Qwen/Qwen3.5-9B
+      use_reasoning: false
+    algorithm:
+      type: escalate
+      budget:
+        deadline: 120s
+        max_calls: 3
+      on_error: last_attempt
+      escalate:
+        order: size
+        accept:
+          confidence:
+            method: avg_logprob
+            gte: 0.95
+- name: fusion
+  decisions:
+  - name: fusion-panel
+    description: 2B and 4B answer, 9B judges and synthesizes.
+    priority: 100
+    rules: *id001
+    modelRefs:
+    - model: Qwen/Qwen3.5-2B
+      use_reasoning: false
+    - model: Qwen/Qwen3.5-4B
+      use_reasoning: false
+    - model: Qwen/Qwen3.5-9B
+      use_reasoning: false
+    algorithm:
+      type: fusion
+      on_error: skip
+      fusion:
+        model: Qwen/Qwen3.5-9B
+        analysis_models:
+        - Qwen/Qwen3.5-2B
+        - Qwen/Qwen3.5-4B
+        analysis_mode: one_call
+        max_concurrent: 2
+        max_completion_tokens: 512
+        round_timeout_seconds: 120
+        min_successful_responses: 2
+        include_intermediate_responses: true
+- name: flow
+  decisions:
+  - name: flow-draft-review
+    description: 4B drafts, 9B reviews, 9B writes the final answer.
+    priority: 100
+    rules: *id001
+    modelRefs:
+    - model: Qwen/Qwen3.5-4B
+      use_reasoning: false
+    - model: Qwen/Qwen3.5-9B
+      use_reasoning: false
+    algorithm:
+      type: workflows
+      on_error: fail
+      workflows:
+        mode: static
+        roles:
+        - name: drafter
+          models:
+          - Qwen/Qwen3.5-4B
+        - name: reviewer
+          models:
+          - Qwen/Qwen3.5-9B
+        final:
+          model: Qwen/Qwen3.5-9B
+        max_steps: 2
+        max_parallel: 1
+        max_completion_tokens: 512
+        round_timeout_seconds: 120
+        include_intermediate_responses: true
+entrypoints:
+- model_names:
+  - vllm-sr/auto
+  recipe: default
+  default: true
+- model_names:
+  - vllm-sr/cascade
+  recipe: cascade
+- model_names:
+  - vllm-sr/fusion
+  recipe: fusion
+- model_names:
+  - vllm-sr/flow
+  recipe: flow

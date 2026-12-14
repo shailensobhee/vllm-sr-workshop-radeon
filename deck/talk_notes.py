@@ -1,7 +1,7 @@
 """Speaker notes for the workshop section, paced for a 12-minute opening talk.
 
 TALK slides (1-15) carry a [m:ss to m:ss] timing cue and are written at about 140 words
-per minute. HANDS-ON slides (16-22) are shown while attendees run the notebook, so their
+per minute. HANDS-ON slides (16-24, incl. the Mixture of Models parts 7-9) are shown while attendees run the notebook, so their
 notes say when to put them up. Numbers come from data/measured.json (M).
 """
 
@@ -9,9 +9,11 @@ TALK_BUDGET_MIN = 12
 
 
 def talk_notes(M):
+    import json, os
+    M_MOM = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "mom", "measured_mom.json")))
     return {
         1: f"""[0:00 to 0:45] TALK
-Good morning, and welcome. Here is the question for the next hour. When you put a language model behind an API, every request pays the same, whether it is "good morning" or "find the bug in this function".
+Good morning, and welcome. Here is the question for the next ninety minutes. When you put a language model behind an API, every request pays the same, whether it is "good morning" or "find the bug in this function".
 Today you will put three models on one Radeon PRO W7900, a small one, a medium one and a large one, and put a router in front of them that reads each request and sends it to the cheapest model that can answer it well.
 By the end you will have run the router yourself, changed its policy live, and measured what it saved.""",
 
@@ -29,7 +31,7 @@ Four things to have ready. First, the GPU, with the ROCm driver loaded. Second, 
 Please run rocm-smi in a terminal right now. You should see one GPU and 48 gigabytes. If you do not, raise a hand and one of us will come to you while I keep going.""",
 
         5: """[2:45 to 3:15] TALK
-Six blocks. The first three are concepts, and they take about twelve minutes, including what you are listening to now. The last three are hands-on, on your GPU, and that is most of the hour.
+Eight blocks. The first three are concepts, and they take about twelve minutes, including what you are listening to now. The rest is hands-on, on your GPU: first one model per request, then a Mixture of Models where the models work together, and finally a challenge where you design your own routing policy.
 You will start the slow part, the three model servers, before we finish the concepts, so nobody waits.""",
 
         6: """[3:15 to 3:25] TALK
@@ -76,7 +78,7 @@ Here is what you are about to start, all on your own machine. Three vLLM servers
 Your notebook only ever talks to the router, with model vllm-sr/auto.""",
 
         15: f"""[11:10 to 11:50] TALK, then hands-on starts
-Six parts. The slow one is first: the three model servers take about {M['fleet_min']} minutes the first time while they compile and warm up. So run Part 1 and Part 2 now, and read the next cells while they start. The router itself starts in under a minute.
+Nine parts. The slow one is first: the three model servers take about {M['fleet_min']} minutes the first time while they compile and warm up. So run Part 1 and Part 2 now, and read the next cells while they start. The router itself starts in under a minute.
 [END OF TALK. Leave this slide up until most of the room has Part 2 running, then switch to the hands-on slides as the room reaches each part.]""",
 
         16: """[HANDS-ON: show when the room reaches Part 3]
@@ -99,12 +101,30 @@ The cell validates the config and applies it to the running router. Then route p
 The router records, for every request, what it spent and what the same tokens would have cost on the baseline model. Over 30 prompts it spent {M['actual_usd']:.4f} dollars against {M['baseline_usd']:.4f}: {M['saved_pct']} percent less. These are notional prices we put in the config, chosen to keep the ratio between model sizes realistic.
 Look at the over-routes too. Each one is money left on the table and a rule you could add, exactly like the one you wrote.""",
 
-        21: """[SUPPORT: leave up when people are stuck]
+        21: """[HANDS-ON: show when the room reaches Part 7, about 2 minutes]
+So far the router picked one model per request. Now the models work together. Same API, same config file: each mode is a recipe behind its own model name.
+Select is what you already ran. Cascade tries the 2B first and climbs to the 4B and the 9B when the answer is not confident. Fusion asks the 2B and the 4B in parallel and lets the 9B judge and write the final answer. Workflow gives the models roles: the 4B drafts, the 9B reviews and finalizes.
+Be honest about one thing: Fusion and Workflow are marked experimental in v0.5.0.""",
+
+        22: """[HANDS-ON: Part 7, while the room loads configs/mom-modes.yaml]
+Three new recipes. The cascade accepts an answer when the model's average token probability clears a threshold. Fusion names a panel and a judge. Workflow names roles.
+The red line is a trap we hit building this: with min_successful_responses set to 1, Fusion cancels the slower panel model the moment one answers, so the panel silently becomes one model. Look at the fusion trace in the response body to check.""",
+
+        23: f"""[HANDS-ON: show when the room reaches Part 8, the run takes about 3 to 5 minutes]
+Twenty-four questions with known answers, scored for every mode and for the two baselines: always the 2B and always the 9B.
+On our reference run the 2B alone got {M_MOM['rows']['always 2B']['acc_pct']} percent and the 9B {M_MOM['rows']['always 9B']['acc_pct']} percent. Select got {M_MOM['rows']['Select']['acc_pct']} percent. Fusion and Workflow cost several times more per request because every request makes about three model calls.
+The cascade is the teaching point: token confidence is how sure the model is, not whether it is right. A confident wrong answer from the 2B is never escalated.""",
+
+        24: """[HANDS-ON: Part 9 challenge, give the room 20 minutes]
+Their goal: beat Select on cost without losing accuracy, or beat the 9B on accuracy for less. Four starting ideas on the slide. Every change is config, applied live, and the challenge cell puts their row in the same table as the baselines.
+[Walk the room. The most common win is mixing modes: Fusion only for deep prompts, Select for the rest.]""",
+
+        25: """[SUPPORT: leave up when people are stuck]
 Every row here is something we hit while building this workshop. If a cell fails, check this slide first.""",
 
-        22: """[WRAP-UP, about 1 minute]
+        26: """[WRAP-UP, about 1 minute]
 Where to go next. The docs site has recipes for guardrails, semantic caching and multi-model plans that we did not cover today. People who finish early can open bonus_guardrail.ipynb.""",
 
-        23: """[WRAP-UP]
+        27: """[WRAP-UP]
 Thank you. Questions.""",
     }

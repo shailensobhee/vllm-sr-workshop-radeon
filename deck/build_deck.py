@@ -205,13 +205,15 @@ items = [("01", "Why route", "One model for everything overpays"),
          ("03", "Three models, one GPU", "Qwen3.5 2B, 4B and 9B on a W7900"),
          ("04", "Start the stack", "Backends, router and Dashboard"),
          ("05", "Dashboard tour and your turn", "See a decision, then change one live"),
-         ("06", "What routing saves", "A 30-prompt workload, measured")]
+         ("06", "What routing saves", "A 30-prompt workload, measured"),
+         ("07", "From routing to a Mixture of Models", "Select, Cascade, Fusion, Workflow vs two baselines"),
+         ("08", "Challenge", "Design your own routing policy and score it")]
 for i, (n, h, b) in enumerate(items):
-    y = 1.42 + i * 0.87
-    rect(s, 4.55, y, 8.14, 0.74, CARD, EDGE); rect(s, 4.55, y, 0.07, 0.74, (ORANGE, CYAN, RED)[i % 3])
-    txt(s, 4.85, y + 0.17, 0.55, 0.38, [[(n, {"bold": True, "color": (ORANGE, CYAN, RED)[i % 3]})]], size=20)
-    txt(s, 5.55, y + 0.11, 6.9, 0.3, [[(h, {"bold": True, "color": WHITE})]], size=15)
-    txt(s, 5.55, y + 0.42, 6.9, 0.25, [b], size=12, color=GREY)
+    y = 1.30 + i * 0.70
+    rect(s, 4.55, y, 8.14, 0.62, CARD, EDGE); rect(s, 4.55, y, 0.07, 0.62, (ORANGE, CYAN, RED)[i % 3])
+    txt(s, 4.85, y + 0.12, 0.55, 0.38, [[(n, {"bold": True, "color": (ORANGE, CYAN, RED)[i % 3]})]], size=18)
+    txt(s, 5.55, y + 0.07, 6.9, 0.3, [[(h, {"bold": True, "color": WHITE})]], size=14)
+    txt(s, 5.55, y + 0.36, 6.9, 0.25, [b], size=11.5, color=GREY)
 notes(s, "placeholder")
 
 # 6. Part 1
@@ -435,15 +437,18 @@ parts = [("1", "Check the GPU", "gfx1100, about 44.7 GiB", ORANGE),
          ("3", "Install and start the router", f"vllm-sr 0.5.0, about {M['serve_min']} min first time", RED),
          ("4", "Tour the Dashboard", "and route preview: why that model?", ORANGE),
          ("5", "Your turn", "fix a routing mistake, live", CYAN),
-         ("6", "What routing saves", "30 prompts, spend vs baseline", RED)]
+         ("6", "What routing saves", "30 prompts, spend vs baseline", RED),
+         ("7", "Routing to Mixture of Models", "Select, Cascade, Fusion, Workflow", ORANGE),
+         ("8", "Measure the modes", "vs always-2B and always-9B", CYAN),
+         ("9", "Challenge", "design your own policy, score it", RED)]
 for i, (n, h, b, c) in enumerate(parts):
-    x = 0.64 + (i % 3) * 4.1; y = 2.35 + (i // 3) * 1.6
-    rect(s, x, y, 3.85, 1.35, CARD, EDGE); rect(s, x, y, 0.07, 1.35, c)
-    rect(s, x + 0.28, y + 0.42, 0.5, 0.5, c, shape=MSO_SHAPE.OVAL)
-    txt(s, x + 0.28, y + 0.42, 0.5, 0.5, [[(n, {"bold": True, "color": WHITE})]], size=15,
+    x = 0.64 + (i % 3) * 4.1; y = 2.10 + (i // 3) * 1.15
+    rect(s, x, y, 3.85, 1.02, CARD, EDGE); rect(s, x, y, 0.07, 1.02, c)
+    rect(s, x + 0.28, y + 0.26, 0.5, 0.5, c, shape=MSO_SHAPE.OVAL)
+    txt(s, x + 0.28, y + 0.26, 0.5, 0.5, [[(n, {"bold": True, "color": WHITE})]], size=15,
         align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-    txt(s, x + 1.0, y + 0.30, 2.7, 0.35, [[(h, {"bold": True, "color": WHITE})]], size=15)
-    txt(s, x + 1.0, y + 0.70, 2.7, 0.5, [b], size=12)
+    txt(s, x + 1.0, y + 0.18, 2.75, 0.35, [[(h, {"bold": True, "color": WHITE})]], size=14)
+    txt(s, x + 1.0, y + 0.55, 2.75, 0.4, [b], size=12)
 callout(s, 5.70, [("Timings are from our reference run. ", {"bold": True, "color": WHITE}),
                   ("Model and image downloads come on top if your machine was not pre-loaded.", {})], h=0.7)
 notes(s, f"""
@@ -554,6 +559,9 @@ The router records, for every request, what it spent and what the same tokens wo
 Look at the over-routes too. Each one is money left on the table and a rule you could add, exactly like the one you wrote.
 """)
 
+# 21a-d. Parts 7-9: Mixture of Models
+exec(open(os.path.join(HERE, "mom_slides.py")).read())
+
 # 22. Troubleshooting
 s = new(); title(s, "Troubleshooting")
 rows = [("A backend exits at start", "\"Available KV cache memory\" is negative: raise its VRAM budget in sr_utils.FLEET"),
@@ -594,7 +602,7 @@ notes(s, "Thank you. Questions.")
 # ============================================================================ notes + section 2
 from talk_notes import talk_notes
 WORKSHOP = list(prs.slides)
-assert len(WORKSHOP) == 23, len(WORKSHOP)
+assert len(WORKSHOP) == 27, len(WORKSHOP)
 for i, t in talk_notes(M).items():
     notes(WORKSHOP[i - 1], t)
 exec(open(os.path.join(HERE, "deep_dive.py")).read())

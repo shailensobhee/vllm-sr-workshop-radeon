@@ -1,0 +1,77 @@
+{
+ "n_questions": 24,
+ "rows": {
+  "always 2B": {
+   "acc_pct": 79,
+   "easy": 12,
+   "hard": 7,
+   "cost_usd": 0.00096,
+   "tokens": 6074,
+   "p50_s": 0.4,
+   "p90_s": 0.9,
+   "left_small_pct": 0
+  },
+  "always 9B": {
+   "acc_pct": 100,
+   "easy": 12,
+   "hard": 12,
+   "cost_usd": 0.006518,
+   "tokens": 6707,
+   "p50_s": 1.2,
+   "p90_s": 2.4,
+   "left_small_pct": 100
+  },
+  "Select": {
+   "acc_pct": 100,
+   "easy": 12,
+   "hard": 12,
+   "cost_usd": 0.004823,
+   "tokens": 6497,
+   "p50_s": 1.6,
+   "p90_s": 3.3,
+   "left_small_pct": 75
+  },
+  "Cascade": {
+   "acc_pct": 88,
+   "easy": 12,
+   "hard": 9,
+   "cost_usd": 0.002749,
+   "tokens": 10348,
+   "p50_s": 2.0,
+   "p90_s": 3.0,
+   "left_small_pct": 54
+  },
+  "Fusion": {
+   "acc_pct": 96,
+   "easy": 12,
+   "hard": 11,
+   "cost_usd": 0.012963,
+   "tokens": 33253,
+   "p50_s": 2.5,
+   "p90_s": 6.9,
+   "left_small_pct": 100
+  },
+  "Workflow": {
+   "acc_pct": 100,
+   "easy": 12,
+   "hard": 12,
+   "cost_usd": 0.021554,
+   "tokens": 46748,
+   "p50_s": 5.2,
+   "p90_s": 8.3,
+   "left_small_pct": 100
+  }
+ },
+ "cascade": {
+  "final": {
+   "Qwen/Qwen3.5-2B": 11,
+   "Qwen/Qwen3.5-9B": 7,
+   "Qwen/Qwen3.5-4B": 6
+  },
+  "calls": {
+   "1": 11,
+   "2": 6,
+   "3": 7
+  }
+ }
+}

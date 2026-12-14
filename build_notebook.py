@@ -22,6 +22,9 @@ In this notebook you will:
 3. See which **signals** fire for a prompt, which **decision** wins, and which **model** answers
 4. Fix a routing mistake yourself, live, without restarting anything
 5. Replay a 30-prompt workload and measure what routing saves
+6. Go from routing to a **Mixture of Models**: Select, Cascade, Fusion and Workflow
+7. Score all four modes against two baselines (always 2B, always 9B) on questions with known answers
+8. Design your own routing policy and score it
 
 > Prices in this notebook are **notional estimates** we set in the config to make cost visible. They are not quotes for any real service.
 """)
@@ -372,6 +375,147 @@ md(r"""
 Open **Requests** in the Dashboard: all 30 are there with decision, model and cost.
 
 ---
+# Part 7: From routing to Mixture of Models
+
+So far the router has **picked one model per request**. A Mixture of Models (MoM) can also make models **work together** on one request. vLLM-SR has four ways to do it, and each one is a recipe in the same config:
+
+| Mode | `model` you send | What happens | Algorithm in the config |
+|---|---|---|---|
+| **Select** | `vllm-sr/auto` | Signals pick one model (Parts 3-6) | decisions + `vela3-fast` |
+| **Cascade** | `vllm-sr/cascade` | Try the 2B; if it is not confident, try the 4B, then the 9B | `escalate` |
+| **Fusion** | `vllm-sr/fusion` | 2B and 4B answer in parallel; the 9B compares them and writes the final answer | `fusion` |
+| **Workflow** | `vllm-sr/flow` | The 4B drafts; the 9B reviews and finalizes | `workflows` |
+
+Fusion and Workflow are marked **experimental** upstream (v0.5.0). The app still only changes the `model` field.
+
+Load the MoM config: it keeps everything from `workshop.yaml` and adds three recipes behind three new entrypoints.
+
+**Expected output:** `/v1/models` lists four names.
+""")
+code(r"""
+import requests
+print(sr.cli("config", "apply", "--config", "configs/mom-modes.yaml").stdout[-200:])
+time.sleep(3)
+print([m["id"] for m in requests.get(f"{sr.ROUTER}/v1/models").json()["data"]])
+""")
+
+md(r"""
+Look at the new parts of the config. The cascade accepts an answer when the model's **average token probability** is at least `gte`; otherwise it moves to the next size up.
+""")
+code(r"""
+import yaml
+mom = yaml.safe_load(open("configs/mom-modes.yaml"))
+for r in mom["recipes"]:
+    if r["name"] in ("cascade", "fusion", "flow"):
+        print(f"--- recipe {r['name']}")
+        print(yaml.safe_dump(r["decisions"][0]["algorithm"], sort_keys=False))
+""")
+
+md(r"""
+### One request, four modes
+
+The Fusion and Workflow responses carry a trace (`fusion` / `flow` in the JSON body), so you can see every model's contribution.
+
+**Expected output:** the same correct answer from each mode, with very different numbers of model calls and costs.
+""")
+code(r"""
+items = sr.load_mom_eval()
+q = items[12]           # a GSM8K maths problem
+print(q["q"], "\nknown answer:", q["a"], "\n")
+for mode in ["vllm-sr/auto", "vllm-sr/cascade", "vllm-sr/fusion", "vllm-sr/flow"]:
+    r = sr.ask_mom(q, mode)
+    print(f"{mode:16s} correct={r['correct']!s:5s} final={r['final_model']:16s} calls={r['calls']!s:4s} "
+          f"cost=${r['cost_usd']:.6f}  {r['latency_s']:.1f}s")
+""")
+code(r"""
+d = requests.post(f"{sr.ROUTER}/v1/chat/completions", timeout=300, json={
+    "model": "vllm-sr/fusion", "messages": [{"role": "user", "content": q["q"] + sr.MOM_SUFFIX}],
+    "max_tokens": 1024, "temperature": 0, "chat_template_kwargs": {"enable_thinking": False}}).json()
+for p in d["fusion"]["responses"]:
+    print(f"== panel {p['model']}:\n{p['content'][-300:]}\n")
+print(f"== judge {d['fusion']['judge_model']} (final):\n{d['choices'][0]['message']['content'][-300:]}")
+""")
+
+md(r"""
+---
+# Part 8: Measure the modes against two baselines
+
+`data/mom/mom_eval.json` has 24 questions with **known answers**: 12 easy facts and 12 multi-step maths problems from the GSM8K test set. We score every mode, plus the two baselines: **always the 2B** (cheapest) and **always the 9B** (strongest).
+
+- **acc**: correct answers out of 24 (the last `ANSWER:` line, numbers compared exactly).
+- **cost**: the router's own `x-vsr-cost`, summed (notional prices from Part 3).
+- **left 2B**: share of requests whose final answer came from a model bigger than the 2B. For the cascade this is the **escalation rate**.
+
+This takes about 3 to 5 minutes; Fusion and Workflow make 3 model calls per request.
+""")
+code(r"""
+t_mom = time.time()
+modes = {"always 2B": sr.SMALL, "always 9B": sr.LARGE, "Select": "vllm-sr/auto",
+         "Cascade": "vllm-sr/cascade", "Fusion": "vllm-sr/fusion", "Workflow": "vllm-sr/flow"}
+results = {label: sr.run_mom(items, m) for label, m in modes.items()}
+summary = sr.mom_table(results)
+""")
+code(r"""
+final, attempts = sr.cascade_escalations(time.time() - t_mom)
+print("cascade: final model ->", dict(final))
+print("cascade: model calls per request ->", dict(sorted(attempts.items())))
+""")
+code(r"""
+fig, ax = plt.subplots(figsize=(7, 4))
+for label, s in summary.items():
+    ax.scatter(s["cost"] * 1e3, s["accuracy"] * 100, s=80)
+    ax.annotate(label, (s["cost"] * 1e3, s["accuracy"] * 100), textcoords="offset points", xytext=(6, 4))
+ax.set_xlabel("notional cost for 24 requests (USD x 1000)")
+ax.set_ylabel("correct (%)")
+ax.set_title("Quality vs cost: four MoM modes and two baselines")
+for s in ("top", "right"):
+    ax.spines[s].set_visible(False)
+plt.tight_layout(); plt.show()
+""")
+
+md(r"""
+### Read the result
+
+- **Select** should match the 9B on quality while sending easy questions to smaller models.
+- **Cascade** is the cheapest way to fix the 2B's misses **only if** the confidence signal is right. Look at its wrong answers below: a confident wrong answer is never escalated. Token probability measures how sure the model is, not whether it is correct.
+- **Fusion** and **Workflow** pay roughly 3 model calls per request. That buys the most on hard questions and nothing on easy ones.
+""")
+code(r"""
+for r in results["Cascade"]:
+    if not r["correct"]:
+        print(f"[{r['kind']}] final={r['final_model']}  {r['q'][:70]}\n    ...{r['answer'][-90:]!r}")
+""")
+
+md(r"""
+---
+# Part 9: Challenge: design your own routing policy
+
+**Goal:** beat Select on cost without losing accuracy, or beat the 9B on accuracy at lower cost.
+
+Ideas, all of them config changes in a copy of `configs/mom-modes.yaml`:
+
+1. **Mix the modes:** send `depth: deep` prompts to Fusion and everything else to Select (one decision whose `algorithm` is `fusion`, at a higher priority than `hard-to-large`).
+2. **Tune the cascade:** change `accept.confidence.gte` (we use 0.95). Lower is cheaper, higher escalates more. Where does accuracy stop improving?
+3. **Cheaper fusion:** make the 4B the judge, or drop the 2B from the panel.
+4. **Workflow roles:** change the reviewer prompt, or add a third step.
+
+The cell below saves your config, applies it, scores it and adds it to the table. Restore with `configs/workshop.yaml` afterwards.
+""")
+code(r"""
+import shutil
+shutil.copy("configs/mom-modes.yaml", "configs/my-policy.yaml")   # edit configs/my-policy.yaml, then rerun from here
+print(sr.cli("config", "apply", "--config", "configs/my-policy.yaml").stdout[-200:])
+time.sleep(3)
+MY_MODEL = "vllm-sr/auto"      # or vllm-sr/cascade, vllm-sr/fusion, vllm-sr/flow, or your own entrypoint
+results["my policy"] = sr.run_mom(items, MY_MODEL)
+_ = sr.mom_table(results)
+""")
+code(r"""
+print(sr.cli("config", "apply", "--config", "configs/workshop.yaml").stdout[-200:])
+""")
+
+md(r"""
+---
 # Summary
 
 - **One API, many models.** Your app calls `vllm-sr/auto`; the router picks the backend per request.
@@ -379,6 +523,7 @@ Open **Requests** in the Dashboard: all 30 are there with decision, model and co
 - **Three current models fit one 48 GB Radeon PRO W7900** with fixed VRAM budgets.
 - **Routing policy is config.** You changed it live with `vllm-sr config apply` and checked it with `vllm-sr route preview`, with no restarts and no code changes.
 - **Cost is measurable.** The router records actual vs baseline spend per request (`vllm-sr usage`, Dashboard).
+- **Routing grows into a Mixture of Models.** Select picks one model; Cascade escalates on low confidence; Fusion merges a panel through a judge; Workflow chains roles. Each is a recipe behind its own `model` name, measured here against always-2B and always-9B.
 
 # Exercises
 

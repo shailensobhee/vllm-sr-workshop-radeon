@@ -23,8 +23,9 @@ and measures what routing saves against sending everything to the biggest model.
 | `configs/exercise-solution.yaml` | Solution to the "your turn" exercise |
 | `configs/bonus-guardrail.yaml` | Config used by the bonus notebook |
 | `data/workload.json` | The 30-prompt workload with the tier a human would pick for each |
-| `docs/` | The deck (`.pptx` and `.pdf`), executed copies of both notebooks, diagrams, Dashboard screenshots |
-| `SPEAKING-SCRIPT.md` | A 10-minute intro script for the presenter |
+| `docs/vLLM_SR_masterclass.pptx`, `.pdf` | The deck, 40 slides in two PowerPoint sections: **Workshop presentation** (slides 1 to 24, a 12 to 13 minute opening talk plus hands-on support slides) and **vLLM Semantic Router in depth** (slides 25 to 40, a longer talk; each slide also works on its own as a support slide) |
+| `docs/` | Also: executed copies of both notebooks, diagrams, Dashboard screenshots |
+| `SPEAKING-SCRIPT.md` | The opening talk, slide by slide with timings. Generated from the deck's speaker notes |
 | `build_notebook.py`, `build_bonus_notebook.py`, `deck/build_deck.py`, `docs/diagrams/build_diagrams.py` | The notebooks, deck and diagrams are generated; edit these, not the outputs |
 
 ## Reference run (measured)
@@ -90,12 +91,16 @@ To regenerate everything:
 .venv-build/bin/python build_notebook.py
 .venv-build/bin/python build_bonus_notebook.py
 .venv-build/bin/python docs/diagrams/build_diagrams.py
-(cd deck && ../.venv-build/bin/python build_deck.py)   # reads data/measured.json
+(cd deck && ./make_template.sh)                        # AMD .potx -> amd_native.pptx (only if the template changes)
+(cd deck && ../.venv-build/bin/python build_deck.py)   # reads data/measured.json -> deck/vLLM_SR_masterclass.pptx
+(cd deck && ../.venv-build/bin/python build_script.py) # speaker notes -> SPEAKING-SCRIPT.md
+soffice --headless --convert-to pdf --outdir docs deck/vLLM_SR_masterclass.pptx
 ./scripts/execute_notebook.sh                           # clean run -> docs/vllm_sr_workshop-executed-mi300x-48gb.ipynb
 ```
 
 `.venv-build` needs `python-pptx pillow qrcode nbformat playwright`. The deck uses the AMD Klavika fonts;
 the PDF in `docs/` embeds them, so present from the PDF on machines that do not have Klavika.
+The `.pptx` is checked with the Open XML SDK validator (0 schema errors); talk timings live in `deck/talk_notes.py`.
 
 ## Troubleshooting
 
@@ -104,6 +109,6 @@ the PDF in `docs/` embeds them, so present from the PDF on machines that do not 
 | vLLM exits with negative KV cache memory | The VRAM budget is too small for the model; raise it in `sr_utils.FLEET` or pick a smaller model |
 | Router fails to bind port 3000 | Start with `--minimal --dashboard` (the notebook does) |
 | `question_type_unsupported ... score` at router start | `vela3-fast` answers choice questions only; use `type: choice` |
-| Everything goes to one model | Higher `priority` wins in v0.5. Put the catch-all lowest |
+| Everything goes to one model | Run `vllm-sr route preview --prompt "..."` to see every signal and the winner. Higher `priority` wins among real rules; a catch-all (empty `AND`) always ranks last |
 | Dashboard asks for setup | Run the notebook's Part 4 cell; it registers the admin account |
 | Router slow to start the first time | It pulls its images and the decision model; later starts take about 15 s |

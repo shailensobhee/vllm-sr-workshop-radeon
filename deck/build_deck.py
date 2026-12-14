@@ -1,7 +1,7 @@
 """Build the vLLM Semantic Router workshop deck on the AMD corporate template.
 
 Run:  ../.venv-build/bin/python build_deck.py
-Needs: amd_native.pptx (the AMD .potx with its content type switched, see README),
+Needs: amd_native.pptx (built from the AMD .potx by make_template.sh),
        ../data/measured.json (numbers taken from the executed notebook),
        ../docs/screens/*.png (Dashboard screenshots).
 """
@@ -19,7 +19,7 @@ import qrcode
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 M = json.load(open(os.path.join(ROOT, "data", "measured.json")))
-OUT = os.path.join(HERE, "vLLM-Semantic-Router-Workshop-Radeon-2026-12-14.pptx")
+OUT = os.path.join(HERE, "vLLM_SR_masterclass.pptx")
 
 WHITE, BODY, GREY, DIM = "FFFFFF", "D8DADE", "9D9FA2", "6E7076"
 CARD, CARD2, EDGE = "1C1C1C", "151515", "333333"
@@ -212,7 +212,7 @@ for i, (n, h, b) in enumerate(items):
     txt(s, 4.85, y + 0.17, 0.55, 0.38, [[(n, {"bold": True, "color": (ORANGE, CYAN, RED)[i % 3]})]], size=20)
     txt(s, 5.55, y + 0.11, 6.9, 0.3, [[(h, {"bold": True, "color": WHITE})]], size=15)
     txt(s, 5.55, y + 0.42, 6.9, 0.25, [b], size=12, color=GREY)
-notes(s, "Six blocks. The first three are concepts, about fifteen minutes. The rest is hands-on on your GPU.")
+notes(s, "placeholder")
 
 # 6. Part 1
 divider("Part 1: The Concepts", "Why one model for everything overpays, and how a router picks the right one",
@@ -352,8 +352,8 @@ for i, (p, d, w, m, k) in enumerate(rows):
     txt(s, 3.3, y, 2.2, 0.7, [[(d, {"bold": True, "color": WHITE})]], size=15, anchor=MSO_ANCHOR.MIDDLE)
     txt(s, 5.4, y, 4.8, 0.7, [w], size=13, anchor=MSO_ANCHOR.MIDDLE)
     txt(s, 10.35, y, 2.2, 0.7, [[(m, {"bold": True, "color": WHITE})]], size=14, anchor=MSO_ANCHOR.MIDDLE)
-callout(s, 5.55, [("Put the catch-all last: ", {"bold": True, "color": WHITE}),
-                  ("give it the lowest number. A request that matches nothing specific still gets an answer.", {})],
+callout(s, 5.55, [("The catch-all always ranks last, ", {"bold": True, "color": WHITE}),
+                  ("whatever its number. Priority orders your real rules; a request that matches none of them still gets an answer.", {})],
         h=0.8, accent=ORANGE)
 notes(s, """
 Three decisions. Hard work, code, maths or anything deep, goes to the 9B at priority 300. Writing and analysis go to the 4B at 200. Everything else falls through to the 2B at 100.
@@ -583,7 +583,7 @@ s = new(); title(s, "Troubleshooting")
 rows = [("A backend exits at start", "\"Available KV cache memory\" is negative: raise its VRAM budget in sr_utils.FLEET"),
         ("Port 3000 already in use", "Start the router with --minimal --dashboard (no Grafana)"),
         ("question_type_unsupported", "vela3-fast answers choice questions only, not score questions"),
-        ("Everything goes to one model", "Check priorities: the higher number wins. The catch-all is lowest"),
+        ("Everything goes to one model", "Preview it: vllm-sr route preview. Higher priority wins among real rules"),
         ("Dashboard asks for setup", "Run sr.register_admin() in the notebook"),
         ("Router slow to start", "First run pulls images and the decision model: give it a few minutes")]
 txt(s, 0.9, 1.45, 3.8, 0.3, [[("SYMPTOM", {"bold": True, "color": GREY})]], size=12.5)
@@ -612,6 +612,43 @@ notes(s, "Where to go next. The docs site has recipes for guardrails, semantic c
 # 24. Closing
 s = new("Closing logo slide")
 notes(s, "Thank you. Questions.")
+
+
+
+# ============================================================================ notes + section 2
+from talk_notes import talk_notes
+WORKSHOP = list(prs.slides)
+assert len(WORKSHOP) == 24, len(WORKSHOP)
+for i, t in talk_notes(M).items():
+    notes(WORKSHOP[i - 1], t)
+exec(open(os.path.join(HERE, "deep_dive.py")).read())
+
+
+def add_sections(prs, sections):
+    """sections: [(name, [slides])]. Writes p14:sectionLst, which PowerPoint shows as sections."""
+    import uuid
+    P = "http://schemas.openxmlformats.org/presentationml/2006/main"
+    P14 = "http://schemas.microsoft.com/office/powerpoint/2010/main"
+    pres = prs.part._element
+    ext_lst = pres.find(qn("p:extLst"))
+    if ext_lst is None:
+        ext_lst = etree.SubElement(pres, qn("p:extLst"))
+    uri = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}"
+    for e in ext_lst.findall(qn("p:ext")):
+        if e.get("uri") == uri:
+            ext_lst.remove(e)
+    ext = etree.Element(qn("p:ext"), uri=uri)
+    lst = etree.SubElement(ext, "{%s}sectionLst" % P14, nsmap={"p14": P14})
+    for name, slides in sections:
+        sec = etree.SubElement(lst, "{%s}section" % P14, name=name, id="{%s}" % str(uuid.uuid4()).upper())
+        ids = etree.SubElement(sec, "{%s}sldIdLst" % P14)
+        for sl in slides:
+            etree.SubElement(ids, "{%s}sldId" % P14, id=str(sl.slide_id))
+    ext_lst.insert(0, ext)
+
+
+add_sections(prs, [("Workshop presentation (10 to 15 min)", WORKSHOP),
+                   ("vLLM Semantic Router in depth (support slides)", DD)])
 
 
 # ============================================================================ fonts

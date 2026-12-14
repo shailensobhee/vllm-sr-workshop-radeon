@@ -1,0 +1,402 @@
+"""Build vllm_sr_workshop.ipynb from source cells. Run with .venv-build/bin/python build_notebook.py"""
+import nbformat as nbf
+
+nb = nbf.v4.new_notebook()
+C = []
+md = lambda s: C.append(nbf.v4.new_markdown_cell(s.strip("\n")))
+code = lambda s: C.append(nbf.v4.new_code_cell(s.strip("\n")))
+
+md(r"""
+# Route every prompt to the right model: vLLM Semantic Router on AMD Radeon
+
+**Hardware:** one AMD Radeon PRO W7900 (48 GB, gfx1100) per attendee
+**Software:** ROCm, Docker, vLLM `v0.35.0` (ROCm image), vLLM Semantic Router `v0.5.0`
+**Models:** Qwen3.5-2B, Qwen3.5-4B, Qwen3.5-9B, served side by side on the one GPU
+
+Most chat traffic is easy: greetings, quick facts, short rewrites. If every request goes to your biggest model, you pay big-model prices for small-model work. The **vLLM Semantic Router** (`vllm-sr`) sits in front of your models, reads each request, and sends it to the cheapest model that can answer it well.
+
+In this notebook you will:
+
+1. Start three vLLM backends (2B, 4B, 9B) on one 48 GB GPU
+2. Install and start the vLLM Semantic Router and its Dashboard
+3. See which **signals** fire for a prompt, which **decision** wins, and which **model** answers
+4. Fix a routing mistake yourself, live, without restarting anything
+5. Replay a 30-prompt workload and measure what routing saves
+
+> Prices in this notebook are **notional estimates** we set in the config to make cost visible. They are not quotes for any real service.
+""")
+
+md(r"""
+## How semantic routing works
+
+![one model vs a routed fleet](docs/diagrams/01-one-model-vs-fleet.png)
+
+The router does three things for every request:
+
+| Step | What happens | In this workshop |
+|---|---|---|
+| **Signals** | Small questions about the prompt, answered fast | `task` (chat, facts, writing, code, stem, analysis) and `depth` (instant, light, multi_step, deep), answered by a small decision model on the **CPU**; one regex keyword signal |
+| **Decisions** | Rules over signals, checked from highest priority down; first match wins | `hard-to-large` (300), `medium-to-4b` (200), `easy-to-small` (100, the catch-all) |
+| **Model** | The decision names the backend model | 2B, 4B or 9B, each a normal vLLM server |
+
+![signals, decisions, models](docs/diagrams/02-signals-decisions-models.png)
+
+Your app keeps using the OpenAI API. The only change is the model name: `vllm-sr/auto`.
+""")
+
+md(r"""
+## What runs where
+
+![workshop topology](docs/diagrams/03-workshop-topology.png)
+
+The decision model runs on the CPU, so the whole GPU goes to the three backends. Each backend gets a fixed VRAM budget (measured on the reference run, see the README): 9.6 + 13.4 + 21.1 = 44.1 GiB of the card's 44.7 GiB (48 GB).
+""")
+
+md(r"""
+---
+# Part 1: Check the GPU
+
+`sr_utils.py` (next to this notebook) holds the plumbing: Docker commands, health checks and HTTP calls. Open it any time; nothing in it is hidden magic.
+
+**Expected output:** your GPU name, its ISA (`gfx1100` on a Radeon PRO W7900) and roughly 44.7 GiB of VRAM.
+""")
+code(r"""
+import json, time
+import sr_utils as sr
+
+gpu = sr.gpu_report()
+""")
+
+md(r"""
+---
+# Part 2: Start three models on one GPU
+
+Each model runs in its own vLLM container. The budget in GiB is turned into vLLM's `--gpu-memory-utilization` fraction for *your* card, so the same fleet fits a 48 GB W7900.
+
+| Container | Model | Port | VRAM budget | Gets |
+|---|---|---|---|---|
+| `qwen35-2b` | Qwen3.5-2B | 8001 | 9.6 GiB | chat, greetings, quick facts |
+| `qwen35-4b` | Qwen3.5-4B | 8002 | 13.4 GiB | writing, summaries, light analysis |
+| `qwen35-9b` | Qwen3.5-9B | 8003 | 21.1 GiB | code, maths, multi-step reasoning |
+
+Two flags worth knowing:
+- `--language-model-only`: Qwen3.5 checkpoints ship a vision tower. We only send text, so we skip it and keep its memory for the KV cache.
+- `--max-model-len 8192`: long enough for chat, short enough that three models share one card.
+
+We start them **one at a time**. vLLM measures free memory when it starts, so parallel starts can race each other.
+
+**Expected output:** three `started ...` lines, then three `ready after N s` lines. The first start on a fresh machine takes a few minutes (compiling kernels and capturing CUDA graphs); later starts are faster.
+""")
+code(r"""
+t0 = time.time()
+for b in sr.FLEET:
+    sr.start_backend(b)
+    sr.wait_backend(b)
+print(f"\nfleet up in {time.time() - t0:.0f} s")
+sr.gpu_report();
+""")
+
+md(r"""
+Quick check: ask every model the same question directly, with no router in the way.
+
+**Expected output:** three short answers, all correct, with the 2B fastest.
+""")
+code(r"""
+for b in sr.FLEET:
+    r = sr.chat_direct(b, "In one sentence: what is a GPU?", max_tokens=48)
+    print(f"{r['model']:18s} {r['latency_s']:.2f}s  {r['answer'].strip()[:90]}")
+""")
+
+md(r"""
+---
+# Part 3: Install and start the vLLM Semantic Router
+
+The router is a pip package (`vllm-sr`) that drives a few containers. We pin `0.5.0`, the version this notebook was tested with.
+""")
+code(r"""
+%pip install -q vllm-sr==0.5.0
+!{sr.vllm_sr()} --version
+""")
+
+md(r"""
+### The router config
+
+`configs/workshop.yaml` is the whole routing policy. Three parts matter:
+
+- **`providers.models`**: the three backends, where they listen, and a **notional** price per million tokens (2B: \$0.05 in / \$0.20 out, 4B: \$0.10 / \$0.40, 9B: \$0.30 / \$1.20).
+- **`signals`**: the `task` and `depth` questions, plus one regex keyword signal.
+- **`decisions`**: priority-ordered rules that pick a model.
+
+`cost_baseline_model: Qwen/Qwen3.5-9B` tells the router what to compare against: "what would this request have cost on the big model?"
+
+Let's look at the decisions, then validate the file.
+""")
+code(r"""
+import yaml
+cfg = yaml.safe_load(open("configs/workshop.yaml"))
+for d in cfg["recipes"][0]["decisions"]:
+    conds = [f"{c['type']}:{c['name']}" + (f"={c['label']}" if "label" in c else "")
+             for c in d["rules"]["conditions"]] or ["(always)"]
+    print(f"priority {d['priority']}  {d['name']:15s} -> {d['modelRefs'][0]['model']:16s}  if {' OR '.join(conds)}")
+""")
+code(r"""
+print(sr.cli("config", "validate", "--config", "configs/workshop.yaml").stdout[-600:])
+""")
+
+md(r"""
+### Start it
+
+`vllm-sr serve` starts the router (OpenAI API on **:8899**) and the Dashboard (**:8700**), then waits until both are ready.
+
+- `--platform cpu`: run the decision model on the CPU, so the GPU stays with the backends.
+- `--minimal --dashboard`: skip the Grafana and Prometheus stack and keep the Dashboard.
+
+If the router images and the decision model are already on the machine (they are on workshop machines), this takes about 15 seconds. On a machine that has never run it, the first run downloads them first. When the command returns, the stack is up.
+
+**Expected output:** the tail of the startup summary, then `router + dashboard ready`.
+""")
+code(r"""
+t0 = time.time()
+r = sr.cli("serve", "--config", "configs/workshop.yaml", "--platform", "cpu",
+           "--minimal", "--dashboard", timeout=2400)
+print("\n".join(r.stdout.splitlines()[-12:]))
+sr.wait_router()
+print(f"serve took {time.time() - t0:.0f} s")
+""")
+
+md(r"""
+### First routed request
+
+Same OpenAI API, model `vllm-sr/auto`. We send the debug header `x-vsr-debug: true`, so the router tells us what it decided in the `x-vsr-*` response headers.
+
+**Expected output:** the capital of Japan question goes to `easy-to-small` and `Qwen/Qwen3.5-2B`.
+""")
+code(r"""
+res = sr.ask("What is the capital of Japan?")
+sr.show(res)
+print()
+for k in ("x-vsr-selected-decision", "x-vsr-selected-model", "x-vsr-cost"):
+    print(f"{k}: {res['headers'].get(k)}")
+""")
+
+md(r"""
+Now four very different prompts.
+
+**Expected output:** the casual and factual prompts land on the 2B, the rewrite on the 4B, and the code and maths prompts on the 9B. Routing itself adds roughly 0.15 s (one CPU pass of the decision model).
+""")
+code(r"""
+prompts = [
+    "Good morning! How are you today?",
+    "Rewrite this to sound more polite: send me the report now.",
+    "Write a Python function that checks whether a string is a palindrome.",
+    "Solve for x: 2x^2 - 8x + 6 = 0. Show the steps.",
+]
+for p in prompts:
+    sr.show(sr.ask(p, max_tokens=200)); print()
+""")
+
+md(r"""
+---
+# Part 4: Tour the Dashboard
+
+Open **http://localhost:8700** in your browser (on a remote machine, forward the port: `ssh -L 8700:localhost:8700 <host>`).
+
+On first visit the Dashboard asks you to create an admin account. The next cell does it for you over the Dashboard's own API and prints the login.
+""")
+code(r"""
+sr.register_admin()
+""")
+
+md(r"""
+Things to look at, in this order:
+
+1. **Decisions**: the three rules, their priorities, and the model each one picks.
+2. **Signals**: the `task` and `depth` questions and the `explicit_deep_dive` keyword regex.
+3. **Topology**: request -> signals -> decisions -> models, as a graph.
+4. **Backend models**: the three vLLM servers and their notional prices.
+5. **Requests**: every request you just sent, with the decision, model and cost.
+
+![Dashboard: decisions](docs/screens/decisions.png)
+
+### Why did it pick that model?
+
+The Dashboard shows what happened. `vllm-sr route preview` shows **why**: it runs only the signals and decisions, calls no model, and prints every signal score.
+
+**Expected output:** each prompt with its top `task` and `depth` scores, the matched signals, and the chosen decision.
+""")
+code(r"""
+for p in ["What is the capital of Japan?",
+          "Summarize the key points of our CI pipeline in three bullets.",
+          "Write a Python function that checks whether a string is a palindrome."]:
+    sr.show_preview(sr.preview(p))
+""")
+
+md(r"""
+---
+# Part 5: Your turn: fix a routing mistake
+
+Look at this one:
+""")
+code(r"""
+sr.show_preview(sr.preview("What does HTTP status 404 mean?"))
+""")
+
+md(r"""
+`task` is correctly `facts`, but the decision model also scores `depth` as `deep`, so `hard-to-large` wins and a one-line lookup goes to the **9B**. It works, but it costs about six times more than it should.
+
+**Your task:** add a rule that sends short "what does X mean?" questions to the 2B, without touching the decision model.
+
+1. Add a **keyword signal** called `definition_lookup` with a regex that matches `what does ... mean?` (and `define ...`).
+2. Add a **decision** called `definition-to-small` that fires on that signal and picks `Qwen/Qwen3.5-2B`.
+3. Give it a priority **above** `hard-to-large` (300), because the highest priority wins.
+
+Edit the cell below, then run it. It writes `configs/my-workshop.yaml`, validates it, and applies it to the **running** router: no restart.
+
+*(The solution is in `configs/exercise-solution.yaml`.)*
+""")
+code(r"""
+import copy
+my = copy.deepcopy(cfg)
+recipe = my["recipes"][0]
+
+# 1. The signal: a case-insensitive regex. Fill in the pattern.
+recipe["signals"]["keywords"].append({
+    "name": "definition_lookup",
+    "operator": "OR",
+    "method": "regex",
+    "case_sensitive": False,
+    "keywords": [r"^what (does|is) .{1,60}\bmean\??$", r"^define\b"],   # <- your regex here
+})
+
+# 2. The decision. Pick a priority that beats hard-to-large (300).
+recipe["decisions"].append({
+    "name": "definition-to-small",
+    "description": "Short 'what does X mean' lookups go to the 2B.",
+    "priority": 400,                                                     # <- your priority here
+    "rules": {"operator": "AND",
+              "conditions": [{"type": "keyword", "name": "definition_lookup"}]},
+    "modelRefs": [{"model": "Qwen/Qwen3.5-2B", "use_reasoning": False}],
+})
+
+yaml.safe_dump(my, open("configs/my-workshop.yaml", "w"), sort_keys=False)
+print(sr.cli("config", "validate", "--config", "configs/my-workshop.yaml").stdout[-300:])
+print(sr.cli("config", "apply", "--config", "configs/my-workshop.yaml").stdout[-300:])
+""")
+
+md(r"""
+Check it. **Expected output:** both definition questions now match `keyword:definition_lookup` and go to `definition-to-small` and the 2B. The Japan and palindrome prompts route exactly as before.
+""")
+code(r"""
+time.sleep(3)
+for p in ["What does HTTP status 404 mean?", "What does idempotent mean?",
+          "What is the capital of Japan?",
+          "Write a Python function that checks whether a string is a palindrome."]:
+    sr.show_preview(sr.preview(p))
+sr.show(sr.ask("What does HTTP status 404 mean?", max_tokens=80))
+""")
+
+md(r"""
+Open **Decisions** in the Dashboard again: `definition-to-small` is there, at priority 400.
+
+Now put the workshop config back, so Part 6 measures the same policy for everyone.
+""")
+code(r"""
+print(sr.cli("config", "apply", "--config", "configs/workshop.yaml").stdout[-200:])
+time.sleep(3)
+sr.show_preview(sr.preview("What does HTTP status 404 mean?"))
+""")
+
+md(r"""
+---
+# Part 6: What does routing save?
+
+`data/workload.json` holds 30 prompts that look like a day of internal chat traffic: 15 easy, 7 medium, 8 hard. We send all 30 through `vllm-sr/auto`. For every request the router records what it **spent** on the model it picked, and what the same tokens would have cost on the **baseline** 9B.
+
+**Expected output:** a count of requests per model, and spend vs baseline from `vllm-sr usage`.
+""")
+code(r"""
+from collections import Counter
+workload = sr.load_workload()
+t_start = time.time()
+rows = sr.run_workload(workload)
+elapsed = time.time() - t_start
+
+per_model = Counter(r["model"] for r in rows)
+for m, n in sorted(per_model.items()):
+    print(f"{m:18s} {n:2d} requests  ({n / len(rows):.0%})")
+""")
+code(r"""
+time.sleep(2)                      # let the router flush its replay records
+u = sr.usage(time.time() - t_start)
+assert u["requests"]["completed"] == len(rows), f"usage window caught {u['requests']['completed']} requests, expected {len(rows)}"
+c = next(x for x in u["cost"] if x["currency"] == "USD")
+print(f"requests        : {u['requests']['completed']} completed, {u['requests']['failed']} failed")
+print(f"actual spend    : ${c['actual_spend']:.6f}   (notional prices)")
+print(f"9B baseline     : ${c['baseline_spend']:.6f}")
+print(f"saved           : ${c['total_saved']:.6f}  = {c['total_saved'] / c['baseline_spend']:.1%}")
+""")
+
+md(r"""
+The same numbers as a chart. Per-request cost is the router's own `x-vsr-cost`; the baseline bar prices the same requests at the 9B rate.
+""")
+code(r"""
+import matplotlib.pyplot as plt
+fig, ax = plt.subplots(figsize=(7, 3))
+ax.barh(["all on Qwen3.5-9B", "routed (vllm-sr/auto)"], [c["baseline_spend"] * 1e3, c["actual_spend"] * 1e3],
+        color=["#7f7f7f", "#ED1C24"])
+ax.set_xlabel("notional cost for 30 requests (USD x 1000)")
+ax.set_title(f"Routing saved {c['total_saved'] / c['baseline_spend']:.0%} on this workload (estimate)")
+for s in ("top", "right"):
+    ax.spines[s].set_visible(False)
+plt.tight_layout(); plt.show()
+""")
+
+md(r"""
+### Where did the router get it wrong?
+
+Savings mean nothing if quality drops, so look at the mismatches: prompts we labelled `small` that went to a bigger model (over-routing costs money), and prompts we labelled `large` that went to a smaller one (under-routing costs quality).
+
+**Expected output:** a short list. Over-routes of simple lookups (like the 404 question) are the usual pattern; Part 5 showed how to fix them with a keyword rule.
+""")
+code(r"""
+tier_of = {"Qwen/Qwen3.5-2B": "small", "Qwen/Qwen3.5-4B": "medium", "Qwen/Qwen3.5-9B": "large"}
+rank = {"small": 0, "medium": 1, "large": 2}
+for r in rows:
+    got = tier_of.get(r["model"], "?")
+    if got != r["expected_tier"]:
+        kind = "over-route " if rank[got] > rank[r["expected_tier"]] else "under-route"
+        print(f"{kind}  expected {r['expected_tier']:6s} got {got:6s}  {r['prompt'][:70]}")
+""")
+
+md(r"""
+Open **Requests** in the Dashboard: all 30 are there with decision, model and cost.
+
+---
+# Summary
+
+- **One API, many models.** Your app calls `vllm-sr/auto`; the router picks the backend per request.
+- **Signals** are cheap questions about the prompt (here: a small decision model on the CPU, plus a regex). **Decisions** are priority-ordered rules over signals. The highest matching priority wins.
+- **Three current models fit one 48 GB Radeon PRO W7900** with fixed VRAM budgets.
+- **Routing policy is config.** You changed it live with `vllm-sr config apply` and checked it with `vllm-sr route preview`, with no restarts and no code changes.
+- **Cost is measurable.** The router records actual vs baseline spend per request (`vllm-sr usage`, Dashboard).
+
+# Exercises
+
+1. Lower `easy-to-small`'s scope: make greetings and thanks go to the 2B even when `depth` says `light`. Check with `route preview`.
+2. Add a `writing` keyword signal for "translate" and route translations to the 4B. Does it change the Part 6 savings?
+3. Send `"model": "Qwen/Qwen3.5-9B"` instead of `vllm-sr/auto`. What do the `x-vsr-*` headers say? When would an app want to bypass routing?
+4. Change the notional prices in `configs/workshop.yaml` to the real prices your team pays, `config apply`, and rerun Part 6.
+
+### Clean up
+""")
+code(r"""
+# Uncomment to stop everything this notebook started.
+# print(sr.cli("stop").stdout[-300:])
+# sr.stop_fleet()
+""")
+
+nb["cells"] = C
+nb.metadata["kernelspec"] = {"name": "vllm-sr-workshop", "display_name": "Python (vllm-sr workshop)", "language": "python"}
+nb.metadata["language_info"] = {"name": "python"}
+nbf.write(nb, "vllm_sr_workshop.ipynb")
+print("cells:", len(C))

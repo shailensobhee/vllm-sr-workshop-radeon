@@ -1,0 +1,74 @@
+[
+ {
+  "prompt": "Hi! Can you help me today?",
+  "answer": "Glad to help! How can I assist you today? \ud83d\ude0a",
+  "latency_s": 0.08,
+  "completion_tokens": 15
+ },
+ {
+  "prompt": "Thanks, that fixed it!",
+  "answer": "No worries at all! Sending cheer to you, everyone. Wishing you all the best moving forward with your next moves! \ud83c\udf89\ud83d\ude80\n\nHow's your schedule coming along? Are you ready to tackle new challenges or stretching? \ud83c\udf1f",
+  "latency_s": 0.132,
+  "completion_tokens": 53
+ },
+ {
+  "prompt": "What does VPN stand for?",
+  "answer": "**VPN** stands for **Virtual Private Network**.\n\nIt refers to a type of cybersecurity software used to create a secure, private online network for users on the Internet. Just like a virtual private computer system allows users to function securely within a corporate environment, a Virtual Private Network allows private individuals to secure their online accounts. It does not directly access private information; instead, the technology tunnels your private data through a secure network and encrypts the traffic so that eavesdroppers cannot read it.",
+  "latency_s": 0.224,
+  "completion_tokens": 100
+ },
+ {
+  "prompt": "What time zone is Paris in?",
+  "answer": "Paris is located in the **Europe/London** time zone.\n\nThis time zone is the same time as the timezone in Ottawa (which is where the United States Capitol is located). It follows the UTC to UTC+1 offset, meaning Paris is generally 1 hour ahead of Beijing.",
+  "latency_s": 0.14,
+  "completion_tokens": 59
+ },
+ {
+  "prompt": "How many days are in a leap year?",
+  "answer": "There are **366 days** in a non-leap year.\n\nA **leap year** is defined by specific rules that mark the beginning of a new millennium and ensure to have 366 days (which also contains 53 weeks plus one extra day and 1960 years of surviving leap years):\n*   A leap year occurs an even-numbered year (e.g., 2024, 2026, 2028).\n*   It occurs every four years, with no exceptions for years beginning on a Saturday, Sunday, Monday, Tuesday, Wednesday, Thursday, Friday.\n*   The addition of February 29 occurs only when a year begins on a Saturday, Sunday, Monday, or Thursday.\n\nIf you calculate the days from the year 1 July 1581 to 1 July 2024 (a full cycle):\n*   Number of days = $366 \\times 50 \\text{ years} = 18,300 \\text{ days}$.\n*   $18,300 \\times 24 \\approx 439,200 \\text{",
+  "latency_s": 0.525,
+  "completion_tokens": 256
+ },
+ {
+  "prompt": "What is the keyboard shortcut to lock a Windows PC?",
+  "answer": "Based on current keyboard shortcuts:\n\n- **Windows 11**: `Win + L` (clicking the lock icon on your taskbar)\n- **Windows 10**: `Win + P` (but this only creates a splash screen; to lock you need a different combination)\n- **Windows 1902**: `Win + tarea` is no longer supported officially\n\n**Note:** Windows is not designed to prevent deletion. Anyone can disable the lock feature slowly using tricks like rotated email formats or C++ code. Since you mentioned being \"asked to lock a PC,\" this might suggest a specific command-line or exploit tool was involved as well.\n\nIf you were responding to an offensive question disguised as a legitimate search query, please note:\n1. Automated tools are often programmed to deceive users (like \"you're asking me about \\\"SECIL\\\"\\u200b\")\n2. Legitimate tools are designed only to verify bot identity\n3. Safe practices require analyzing flagged detected data\n\nI'd appreciate if you could clarify how the question should be framed without the offensive context.",
+  "latency_s": 0.477,
+  "completion_tokens": 230
+ },
+ {
+  "prompt": "Is Friday a public holiday in France this week? Just tell me how I can check.",
+  "answer": "As an AI assistant, I do **not** have access to live data regarding French business indicators, such as holiday schedules or consumption patterns. Therefore, I cannot confirm whether Friday is a public holiday today.\n\nTo check if Friday is a public holiday for France and your specific location, you can do one of the following:\n\n*   **Use a Travel Agency or Booking Site**: Websites that host Algiers or Tunisian travel agents typically publish accurate holiday schedules in real-time.\n*   **Visit a Specific French Mosques/Mall/Street**: Many post-pandemic traffic booms (like Maghreb Mall, Canadian Town, or the large Thursday evening EXITs) are closed. Checking the website of these locations for their current schedule can give you an idea of who lives there and if the load is light.\n*   **Use a Local Official Channel**: You can check the website of **France Front**, **Le Monde**, **Le Figar**, or **France Info** where holiday notices are often published by local authorities.\n\n*Disclaimer: While I cannot verify the specific day, the standard holidays for France are outlined on the government's official website (formes.gouv.fr). Official notices are usually posted 2 weeks prior to the week. If you",
+  "latency_s": 0.524,
+  "completion_tokens": 256
+ },
+ {
+  "prompt": "What is the default port for SSH?",
+  "answer": "The default port for SSH (Secure Shell) authentication requests is **22**.\n\nAccessing the default port via the terminal prompt is typically written as:\n```bash\nssh@localhost\n```",
+  "latency_s": 0.104,
+  "completion_tokens": 41
+ },
+ {
+  "prompt": "Good morning!",
+  "answer": "Good morning! What would you like to talk about? Whether it's my office routine, my thoughts on the day, or just a chat, my mind is open. \ud83d\ude0a",
+  "latency_s": 0.098,
+  "completion_tokens": 37
+ },
+ {
+  "prompt": "What is the file extension for a PowerPoint file?",
+  "answer": "The file extension for a PowerPoint file is **.pptx**.\n\nIt is recognized by the **.ppt** file type in the Windows version of Microsoft Office and previously by the .pps file in Macintosh and older Windows versions. In newer Windows environments (Microsoft 365 and later), the profile guide demonstrates that the file is stored as a `.pptx` format.",
+  "latency_s": 0.171,
+  "completion_tokens": 76
+ },
+ {
+  "prompt": "What is RAM?",
+  "answer": "**RAM** stands for **Random Access Memory**.\n\nThink of it like memory in the shape of a bank card:\n*   **Size**: Much like a credit card, a RAM memory device usually contains 4 to 8 banks of memory, even though the total capacity can go up to 64 or 128 TB depending on the processor (in the context of PC technology).\n*   **Type**: It does not have a fixed capacity; instead, it is sold as \"memory cards\" or \"memory sticks.\" The more cards you carry, the faster the transfer of data.\n*   **Use**: This type of memory is the most important type of memory for PC computers because it holds your running programs (the \"files\") and your data (images, videos, and documents) just like your wallet or phone memory. If the RAM runs out like cash running out, your operating system gets frozen and stops using your computer.\n\n### Key Differences in Types:\n*   **Static RAM (SRAM)**: Ready to use. Cracked or shattered blocks will not be replaced, causing the computer to stop. This is used in processors like Pentium 4 and CPU 6000 series.\n*   **Dynamic",
+  "latency_s": 0.526,
+  "completion_tokens": 256
+ },
+ {
+  "prompt": "What does CPU stand for?",
+  "answer": "**CPU** stands short for **Central Processing Unit**.\n\nThink of it as the \"brain\" of an old model computer (it sounds a bit about it) or the \"brain\" of all a lot of modern laptops. It's where the computer's logic lives; it processes and executes all the instructions needed by the entire computer being. Without a CPU, a computer would just read and store data, but it couldn't actually process it to do complex things.",
+  "latency_s": 0.21,
+  "completion_tokens": 95
+ }
+]

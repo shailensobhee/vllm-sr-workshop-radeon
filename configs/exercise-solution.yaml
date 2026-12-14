@@ -1,0 +1,176 @@
+# vLLM Semantic Router workshop config (vllm-sr v0.5.0, schema v0.5)
+# Three local vLLM backends on one 48 GB GPU (Radeon PRO W7900 budget):
+#   small  Qwen/Qwen3.5-2B  -> chat, greetings, quick facts
+#   medium Qwen/Qwen3.5-4B  -> writing, summarizing, light analysis
+#   large  Qwen/Qwen3.5-9B  -> code, maths, multi-step reasoning
+# The decision model (vela3-fast, the v0.5.0 default) runs on the CPU in the
+# Router's model runtime, so the whole GPU budget goes to the backends.
+#
+# PRICES ARE NOTIONAL. Local models bill no tokens. The per-1M-token rates below
+# are illustrative "what a hosted API might charge for a model of this size"
+# numbers so the Dashboard can show actual vs baseline cost. They are NOT quotes.
+version: v0.5
+
+listeners:
+  - name: "http-8899"
+    address: "0.0.0.0"
+    port: 8899
+    timeout: "300s"
+
+global:
+  router:
+    headers:
+      debug: any            # lets the notebook ask for x-vsr-trace (matched signals)
+  plugins:
+    - type: router_replay   # records every request + cost for Dashboard Insights
+      configuration:
+        enabled: true
+        cost_baseline_model: "Qwen/Qwen3.5-9B"   # "what if everything went to the big model"
+
+providers:
+  defaults:
+    model: "Qwen/Qwen3.5-2B"
+  models:
+    - name: "Qwen/Qwen3.5-2B"
+      param_size: "2B"
+      reasoning: {family: qwen3}
+      pricing: {currency: USD, prompt_per_1m: 0.05, completion_per_1m: 0.20}
+      backend_refs:
+        - name: "small"
+          provider: vllm
+          endpoint: "qwen35-2b:8001"
+          protocol: "http"
+          weight: 100
+    - name: "Qwen/Qwen3.5-4B"
+      param_size: "4B"
+      reasoning: {family: qwen3}
+      pricing: {currency: USD, prompt_per_1m: 0.10, completion_per_1m: 0.40}
+      backend_refs:
+        - name: "medium"
+          provider: vllm
+          endpoint: "qwen35-4b:8002"
+          protocol: "http"
+          weight: 100
+    - name: "Qwen/Qwen3.5-9B"
+      param_size: "9B"
+      reasoning: {family: qwen3}
+      pricing: {currency: USD, prompt_per_1m: 0.30, completion_per_1m: 1.20}
+      backend_refs:
+        - name: "large"
+          provider: vllm
+          endpoint: "qwen35-9b:8003"
+          protocol: "http"
+          weight: 100
+
+recipes:
+  - name: default
+    signals:
+      # Heuristic signal: deterministic, CPU, no model. An explicit escape hatch.
+      keywords:
+        - name: definition_lookup
+          operator: OR
+          method: regex
+          case_sensitive: false
+          keywords: ["^what (does|is) .{1,60}\\bmean\\??$", "^define\\b"]
+        - name: explicit_deep_dive
+          operator: OR
+          method: regex
+          case_sensitive: false
+          keywords: ["\\bstep[- ]by[- ]step\\b", "\\bprove\\b", "\\bderive\\b"]
+      # systemone signals: plain-language questions the decision model answers,
+      # all in ONE forward pass per request.
+      systemone:
+        - name: task
+          description: What kind of work the request asks for.
+          question:
+            type: choice
+            instructions: What kind of work does this request ask for?
+            choices:
+              - key: chat
+                description: Casual conversation, greetings, thanks or everyday advice
+              - key: facts
+                description: Looking up a simple fact, name, date, number or definition
+              - key: writing
+                description: Writing, rewriting, translating or summarizing text
+              - key: code
+                description: Writing, explaining, reviewing or debugging code
+              - key: stem
+                description: A mathematics, science or engineering problem
+              - key: analysis
+                description: Comparing options, planning or reasoning through a question
+        - name: depth
+          description: How much reasoning the request needs.
+          question:
+            type: choice
+            instructions: How much reasoning does a strong expert need to answer this request well?
+            choices:
+              - key: instant
+                description: Answer immediately, with no thinking
+              - key: light
+                description: A little thought, one or two simple steps
+              - key: multi_step
+                description: Multi-step reasoning or a careful check
+              - key: deep
+                description: Deep expert reasoning on a hard problem
+    decisions:
+      - name: definition-to-small
+        description: "Your turn: a short 'what does X mean' lookup is cheap, send it to the 2B."
+        priority: 400
+        rules:
+          operator: AND
+          conditions:
+            - type: keyword
+              name: definition_lookup
+        modelRefs:
+          - model: "Qwen/Qwen3.5-2B"
+            use_reasoning: false
+      # Lower priority number = evaluated LATER. Highest number wins first.
+      - name: hard-to-large
+        description: Code, maths or anything needing multi-step reasoning goes to the 9B.
+        priority: 300
+        rules:
+          operator: OR
+          on_unknown: no_match
+          conditions:
+            - type: keyword
+              name: explicit_deep_dive
+            - type: systemone
+              name: depth
+              label: multi_step
+            - type: systemone
+              name: depth
+              label: deep
+            - type: systemone
+              name: task
+              label: code
+            - type: systemone
+              name: task
+              label: stem
+        modelRefs:
+          - model: "Qwen/Qwen3.5-9B"
+            use_reasoning: false
+      - name: medium-to-4b
+        description: Writing and light analysis go to the 4B.
+        priority: 200
+        rules:
+          operator: OR
+          on_unknown: no_match
+          conditions:
+            - type: systemone
+              name: task
+              label: writing
+            - type: systemone
+              name: task
+              label: analysis
+        modelRefs:
+          - model: "Qwen/Qwen3.5-4B"
+            use_reasoning: false
+      - name: easy-to-small
+        description: Everything else (chat, quick facts) goes to the 2B.
+        priority: 100
+        rules:
+          operator: AND
+          conditions: []
+        modelRefs:
+          - model: "Qwen/Qwen3.5-2B"
+            use_reasoning: false

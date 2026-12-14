@@ -1,0 +1,64 @@
+{
+  "endpoint": "http://localhost:8080",
+  "since": "2026-12-13T22:57:46+00:00",
+  "requests": {
+    "total": 36,
+    "completed": 36,
+    "failed": 0,
+    "aborted": 0,
+    "in_progress": 0,
+    "unknown": 0
+  },
+  "sessions": 34,
+  "cost": [
+    {
+      "currency": "USD",
+      "total_saved": 0.0032247499999999998,
+      "gross_saved": 0.0032247499999999998,
+      "netted_router_call_spend": 0,
+      "baseline_spend": 0.007641600000000002,
+      "actual_spend": 0.004416850000000001,
+      "router_call_spend": 0,
+      "total_spend": 0.004416850000000001,
+      "cost_record_count": 36
+    }
+  ],
+  "prompt_cache": [],
+  "reviews": null,
+  "models": [
+    {
+      "name": "Qwen/Qwen3.5-2B",
+      "requests": 14,
+      "spend": {
+        "USD": 0.00036915000000000006
+      },
+      "unpriced": 0
+    },
+    {
+      "name": "Qwen/Qwen3.5-9B",
+      "requests": 13,
+      "spend": {
+        "USD": 0.0033582
+      },
+      "unpriced": 0
+    },
+    {
+      "name": "Qwen/Qwen3.5-4B",
+      "requests": 9,
+      "spend": {
+        "USD": 0.0006895000000000001
+      },
+      "unpriced": 0
+    }
+  ],
+  "entrypoints": [
+    {
+      "name": "vllm-sr/auto",
+      "requests": 36,
+      "spend": {
+        "USD": 0.004416850000000001
+      },
+      "unpriced": 0
+    }
+  ]
+}

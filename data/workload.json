@@ -1,0 +1,122 @@
+[
+ {
+  "prompt": "Hi! Can you help me today?",
+  "tier": "small"
+ },
+ {
+  "prompt": "Thanks, that fixed it!",
+  "tier": "small"
+ },
+ {
+  "prompt": "What does VPN stand for?",
+  "tier": "small"
+ },
+ {
+  "prompt": "What time zone is Paris in?",
+  "tier": "small"
+ },
+ {
+  "prompt": "How many days are in a leap year?",
+  "tier": "small"
+ },
+ {
+  "prompt": "What is the keyboard shortcut to lock a Windows PC?",
+  "tier": "small"
+ },
+ {
+  "prompt": "Who should I contact if I forgot my badge?",
+  "tier": "small"
+ },
+ {
+  "prompt": "What does HTTP status 404 mean?",
+  "tier": "small"
+ },
+ {
+  "prompt": "Is Friday a public holiday in France this week? Just tell me how I can check.",
+  "tier": "small"
+ },
+ {
+  "prompt": "What is the default port for SSH?",
+  "tier": "small"
+ },
+ {
+  "prompt": "Good morning!",
+  "tier": "small"
+ },
+ {
+  "prompt": "What is the file extension for a PowerPoint file?",
+  "tier": "small"
+ },
+ {
+  "prompt": "How do I say 'thank you' in German?",
+  "tier": "small"
+ },
+ {
+  "prompt": "What is RAM?",
+  "tier": "small"
+ },
+ {
+  "prompt": "What does CPU stand for?",
+  "tier": "small"
+ },
+ {
+  "prompt": "Summarize in two sentences: Our team migrated the build system to a new CI provider, cutting build times by 40% but breaking two nightly jobs that we fixed on Tuesday.",
+  "tier": "medium"
+ },
+ {
+  "prompt": "Rewrite this to sound more polite: send me the report now.",
+  "tier": "medium"
+ },
+ {
+  "prompt": "Draft a short out-of-office message for next Monday and Tuesday.",
+  "tier": "medium"
+ },
+ {
+  "prompt": "Translate to French: The meeting is moved to 3 pm tomorrow.",
+  "tier": "medium"
+ },
+ {
+  "prompt": "Write a two-line announcement that the office coffee machine is fixed.",
+  "tier": "medium"
+ },
+ {
+  "prompt": "Compare laptops vs desktops for a software developer and recommend one.",
+  "tier": "medium"
+ },
+ {
+  "prompt": "Plan a 30-minute agenda for a sprint retrospective.",
+  "tier": "medium"
+ },
+ {
+  "prompt": "Write a Python function that merges two sorted lists in O(n).",
+  "tier": "large"
+ },
+ {
+  "prompt": "Why does this Python code raise KeyError? d = {'a': 1}; print(d['b'])  Fix it.",
+  "tier": "large"
+ },
+ {
+  "prompt": "Write a bash one-liner that finds the 5 largest files under /var/log.",
+  "tier": "large"
+ },
+ {
+  "prompt": "Solve for x: 3x^2 - 12x + 9 = 0. Show the steps.",
+  "tier": "large"
+ },
+ {
+  "prompt": "Explain step by step why the sum of the first n odd numbers is n^2.",
+  "tier": "large"
+ },
+ {
+  "prompt": "Write a SQL query that returns the top 3 customers by total order value.",
+  "tier": "large"
+ },
+ {
+  "prompt": "Review this function for bugs: def avg(xs): return sum(xs)/len(xs)",
+  "tier": "large"
+ },
+ {
+  "prompt": "Derive the time complexity of binary search.",
+  "tier": "large"
+ }
+]

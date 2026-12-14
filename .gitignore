@@ -1,0 +1,13 @@
+.venv-sr/
+.venv-build/
+hf-cache/
+configs/models/
+configs/.vllm-sr*/
+configs/.sr-bench/
+configs/my-workshop.yaml
+logs/
+scratch/
+deck/render/
+__pycache__/
+.ipynb_checkpoints/
+deck/vLLM-*.pptx

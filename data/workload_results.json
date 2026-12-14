@@ -1,0 +1,392 @@
+[
+ {
+  "prompt": "Hi! Can you help me today?",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 2.0200000000000003e-05,
+  "latency_s": 0.4634130001068115,
+  "usage": {
+   "prompt_tokens": 20,
+   "total_tokens": 116,
+   "completion_tokens": 96,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Thanks, that fixed it!",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 5.9e-06,
+  "latency_s": 0.2362978458404541,
+  "usage": {
+   "prompt_tokens": 18,
+   "total_tokens": 43,
+   "completion_tokens": 25,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "What does VPN stand for?",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 1.13e-05,
+  "latency_s": 0.2821824550628662,
+  "usage": {
+   "prompt_tokens": 18,
+   "total_tokens": 70,
+   "completion_tokens": 52,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "What time zone is Paris in?",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 1.9149999999999998e-05,
+  "latency_s": 0.4272878170013428,
+  "usage": {
+   "prompt_tokens": 19,
+   "total_tokens": 110,
+   "completion_tokens": 91,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "How many days are in a leap year?",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 4.965e-05,
+  "latency_s": 0.6506505012512207,
+  "usage": {
+   "prompt_tokens": 21,
+   "total_tokens": 264,
+   "completion_tokens": 243,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "What is the keyboard shortcut to lock a Windows PC?",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 5.235e-05,
+  "latency_s": 0.6827950477600098,
+  "usage": {
+   "prompt_tokens": 23,
+   "total_tokens": 279,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Who should I contact if I forgot my badge?",
+  "model": "Qwen/Qwen3.5-4B",
+  "decision": "medium-to-4b",
+  "cost": 0.00010460000000000001,
+  "latency_s": 1.0173768997192383,
+  "usage": {
+   "prompt_tokens": 22,
+   "total_tokens": 278,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "What does HTTP status 404 mean?",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 0.00031380000000000004,
+  "latency_s": 1.4934728145599365,
+  "usage": {
+   "prompt_tokens": 22,
+   "total_tokens": 278,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Is Friday a public holiday in France this week? Just tell me how I can check.",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 5.27e-05,
+  "latency_s": 0.6952848434448242,
+  "usage": {
+   "prompt_tokens": 30,
+   "total_tokens": 286,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "What is the default port for SSH?",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 2.7e-05,
+  "latency_s": 0.46521639823913574,
+  "usage": {
+   "prompt_tokens": 20,
+   "total_tokens": 150,
+   "completion_tokens": 130,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Good morning!",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 3.35e-06,
+  "latency_s": 0.19091391563415527,
+  "usage": {
+   "prompt_tokens": 15,
+   "total_tokens": 28,
+   "completion_tokens": 13,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "What is the file extension for a PowerPoint file?",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 3.1700000000000005e-05,
+  "latency_s": 0.47458481788635254,
+  "usage": {
+   "prompt_tokens": 22,
+   "total_tokens": 175,
+   "completion_tokens": 153,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "How do I say 'thank you' in German?",
+  "model": "Qwen/Qwen3.5-4B",
+  "decision": "medium-to-4b",
+  "cost": 0.0001047,
+  "latency_s": 0.9978094100952148,
+  "usage": {
+   "prompt_tokens": 23,
+   "total_tokens": 279,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "What is RAM?",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 5.2e-05,
+  "latency_s": 0.7045464515686035,
+  "usage": {
+   "prompt_tokens": 16,
+   "total_tokens": 272,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "What does CPU stand for?",
+  "model": "Qwen/Qwen3.5-2B",
+  "decision": "easy-to-small",
+  "cost": 1.71e-05,
+  "latency_s": 0.41306185722351074,
+  "usage": {
+   "prompt_tokens": 18,
+   "total_tokens": 99,
+   "completion_tokens": 81,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Summarize in two sentences: Our team migrated the build system to a new CI provider, cutting build times by 40% but breaking two nightly jobs that we fixed on Tuesday.",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 5.94e-05,
+  "latency_s": 0.4889378547668457,
+  "usage": {
+   "prompt_tokens": 50,
+   "total_tokens": 87,
+   "completion_tokens": 37,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Rewrite this to sound more polite: send me the report now.",
+  "model": "Qwen/Qwen3.5-4B",
+  "decision": "medium-to-4b",
+  "cost": 8.94e-05,
+  "latency_s": 0.7142632007598877,
+  "usage": {
+   "prompt_tokens": 26,
+   "total_tokens": 243,
+   "completion_tokens": 217,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Draft a short out-of-office message for next Monday and Tuesday.",
+  "model": "Qwen/Qwen3.5-4B",
+  "decision": "medium-to-4b",
+  "cost": 0.0001049,
+  "latency_s": 1.0806024074554443,
+  "usage": {
+   "prompt_tokens": 25,
+   "total_tokens": 281,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Translate to French: The meeting is moved to 3 pm tomorrow.",
+  "model": "Qwen/Qwen3.5-4B",
+  "decision": "medium-to-4b",
+  "cost": 7.800000000000002e-06,
+  "latency_s": 0.30588507652282715,
+  "usage": {
+   "prompt_tokens": 26,
+   "total_tokens": 39,
+   "completion_tokens": 13,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Write a two-line announcement that the office coffee machine is fixed.",
+  "model": "Qwen/Qwen3.5-4B",
+  "decision": "medium-to-4b",
+  "cost": 8.900000000000001e-06,
+  "latency_s": 0.2593057155609131,
+  "usage": {
+   "prompt_tokens": 25,
+   "total_tokens": 41,
+   "completion_tokens": 16,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Compare laptops vs desktops for a software developer and recommend one.",
+  "model": "Qwen/Qwen3.5-4B",
+  "decision": "medium-to-4b",
+  "cost": 0.0001049,
+  "latency_s": 1.0204849243164062,
+  "usage": {
+   "prompt_tokens": 25,
+   "total_tokens": 281,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Plan a 30-minute agenda for a sprint retrospective.",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 0.0003144,
+  "latency_s": 1.441185712814331,
+  "usage": {
+   "prompt_tokens": 24,
+   "total_tokens": 280,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Write a Python function that merges two sorted lists in O(n).",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 0.0003147,
+  "latency_s": 1.4444599151611328,
+  "usage": {
+   "prompt_tokens": 25,
+   "total_tokens": 281,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Why does this Python code raise KeyError? d = {'a': 1}; print(d['b'])  Fix it.",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 0.0003183,
+  "latency_s": 1.4716262817382812,
+  "usage": {
+   "prompt_tokens": 37,
+   "total_tokens": 293,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Write a bash one-liner that finds the 5 largest files under /var/log.",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 6.06e-05,
+  "latency_s": 0.4027416706085205,
+  "usage": {
+   "prompt_tokens": 30,
+   "total_tokens": 73,
+   "completion_tokens": 43,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Solve for x: 3x^2 - 12x + 9 = 0. Show the steps.",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 0.0003186,
+  "latency_s": 1.2693767547607422,
+  "usage": {
+   "prompt_tokens": 38,
+   "total_tokens": 294,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Explain step by step why the sum of the first n odd numbers is n^2.",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 0.0003165,
+  "latency_s": 1.4540047645568848,
+  "usage": {
+   "prompt_tokens": 31,
+   "total_tokens": 287,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Write a SQL query that returns the top 3 customers by total order value.",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 0.000162,
+  "latency_s": 0.8103034496307373,
+  "usage": {
+   "prompt_tokens": 28,
+   "total_tokens": 156,
+   "completion_tokens": 128,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Review this function for bugs: def avg(xs): return sum(xs)/len(xs)",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 0.0002835,
+  "latency_s": 1.3081529140472412,
+  "usage": {
+   "prompt_tokens": 29,
+   "total_tokens": 258,
+   "completion_tokens": 229,
+   "completion_tokens_details": null
+  }
+ },
+ {
+  "prompt": "Derive the time complexity of binary search.",
+  "model": "Qwen/Qwen3.5-9B",
+  "decision": "hard-to-large",
+  "cost": 0.0003135,
+  "latency_s": 1.433802843093872,
+  "usage": {
+   "prompt_tokens": 21,
+   "total_tokens": 277,
+   "completion_tokens": 256,
+   "completion_tokens_details": null
+  }
+ }
+]

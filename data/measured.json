@@ -1,0 +1,184 @@
+{
+ "fleet_s": 442,
+ "fleet_min": 7,
+ "serve_s": 13,
+ "serve_min": 1,
+ "split_small_pct": 40,
+ "split_medium_pct": 23,
+ "split_large_pct": 37,
+ "actual_usd": 0.003696,
+ "baseline_usd": 0.006345,
+ "saved_pct": 41.8,
+ "over_routes": 5,
+ "route_ms": 176,
+ "ab_08b_s": 0.268,
+ "ab_2b_s": 0.288,
+ "w_2b": 3.56,
+ "w_4b": 7.92,
+ "w_9b": 16.71,
+ "route_lines": [
+  "Good morning! How are you today?",
+  [
+   [
+    "  -> ",
+    {
+     "color": "6E7076"
+    }
+   ],
+   [
+    "easy-to-small",
+    {
+     "color": "F26522"
+    }
+   ],
+   [
+    "  Qwen3.5-2B  0.26 s",
+    {
+     "color": "00C2DE"
+    }
+   ]
+  ],
+  "Rewrite this to sound more polite: send me the report now.",
+  [
+   [
+    "  -> ",
+    {
+     "color": "6E7076"
+    }
+   ],
+   [
+    "medium-to-4b",
+    {
+     "color": "F26522"
+    }
+   ],
+   [
+    "  Qwen3.5-4B  0.66 s",
+    {
+     "color": "00C2DE"
+    }
+   ]
+  ],
+  "Write a Python function that checks whether a string is a palindrome.",
+  [
+   [
+    "  -> ",
+    {
+     "color": "6E7076"
+    }
+   ],
+   [
+    "hard-to-large",
+    {
+     "color": "F26522"
+    }
+   ],
+   [
+    "  Qwen3.5-9B  1.14 s",
+    {
+     "color": "00C2DE"
+    }
+   ]
+  ],
+  "Solve for x: 2x^2 - 8x + 6 = 0. Show the steps.",
+  [
+   [
+    "  -> ",
+    {
+     "color": "6E7076"
+    }
+   ],
+   [
+    "hard-to-large",
+    {
+     "color": "F26522"
+    }
+   ],
+   [
+    "  Qwen3.5-9B  1.15 s",
+    {
+     "color": "00C2DE"
+    }
+   ]
+  ]
+ ],
+ "preview_404_before": [
+  "What does HTTP status 404 mean?",
+  "  task  -> facts 0.97, stem 0.02, code 0.01",
+  "  depth -> deep 0.41, light 0.34, multi_step 0.21",
+  [
+   [
+    "  => ",
+    {
+     "color": "6E7076"
+    }
+   ],
+   [
+    "hard-to-large => Qwen3.5-9B",
+    {
+     "color": "ED1C24"
+    }
+   ]
+  ]
+ ],
+ "preview_404_after": [
+  "What does HTTP status 404 mean?",
+  [
+   [
+    "  matched ",
+    {
+     "color": "6E7076"
+    }
+   ],
+   [
+    "keywords:definition_lookup",
+    {
+     "color": "F26522"
+    }
+   ]
+  ],
+  [
+   [
+    "  => ",
+    {
+     "color": "6E7076"
+    }
+   ],
+   [
+    "definition-to-small => Qwen3.5-2B",
+    {
+     "color": "00C2DE"
+    }
+   ]
+  ],
+  "What does idempotent mean?",
+  [
+   [
+    "  matched ",
+    {
+     "color": "6E7076"
+    }
+   ],
+   [
+    "keywords:definition_lookup",
+    {
+     "color": "F26522"
+    }
+   ]
+  ],
+  [
+   [
+    "  => ",
+    {
+     "color": "6E7076"
+    }
+   ],
+   [
+    "definition-to-small => Qwen3.5-2B",
+    {
+     "color": "00C2DE"
+    }
+   ]
+  ]
+ ]
+}

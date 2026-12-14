@@ -399,4 +399,6 @@ nb["cells"] = C
 nb.metadata["kernelspec"] = {"name": "vllm-sr-workshop", "display_name": "Python (vllm-sr workshop)", "language": "python"}
 nb.metadata["language_info"] = {"name": "python"}
 nbf.write(nb, "vllm_sr_workshop.ipynb")
+import subprocess, sys
+subprocess.run([sys.executable, "scripts/embed_notebook_images.py", "vllm_sr_workshop.ipynb"], check=True)
 print("cells:", len(C))

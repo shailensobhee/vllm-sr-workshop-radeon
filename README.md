@@ -23,7 +23,7 @@ and measures what routing saves against sending everything to the biggest model.
 | `configs/exercise-solution.yaml` | Solution to the "your turn" exercise |
 | `configs/bonus-guardrail.yaml` | Config used by the bonus notebook |
 | `data/workload.json` | The 30-prompt workload with the tier a human would pick for each |
-| `docs/vLLM_SR_masterclass.pptx`, `.pdf` | The deck, 40 slides in two PowerPoint sections: **Workshop presentation** (slides 1 to 24, a 12 to 13 minute opening talk plus hands-on support slides) and **vLLM Semantic Router in depth** (slides 25 to 40, a longer talk; each slide also works on its own as a support slide) |
+| `docs/vLLM_SR_masterclass.pptx`, `.pdf` | The deck, 39 slides in two PowerPoint sections: **Workshop presentation** (slides 1 to 23, a 12 minute opening talk plus hands-on support slides) and **vLLM Semantic Router in depth** (slides 24 to 39, a longer talk; each slide also works on its own as a support slide) |
 | `docs/` | Also: executed copies of both notebooks, diagrams, Dashboard screenshots |
 | `SPEAKING-SCRIPT.md` | The opening talk, slide by slide with timings. Generated from the deck's speaker notes |
 | `build_notebook.py`, `build_bonus_notebook.py`, `deck/build_deck.py`, `docs/diagrams/build_diagrams.py` | The notebooks, deck and diagrams are generated; edit these, not the outputs |

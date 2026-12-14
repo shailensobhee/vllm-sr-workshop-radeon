@@ -389,30 +389,6 @@ Weights take {M['w_2b']}, {M['w_4b']} and {M['w_9b']} GiB; the rest is KV cache 
 [Disclosure: the Qwen3.5 family was released in late February 2026, so it is older than our usual three-month freshness rule. No newer family has a 2B / 4B / 9B ladder that fits one 48 GB card today. A Gemma 4 E4B left negative KV cache memory in this budget.]
 """)
 
-# 13. Why 2B is the smallest
-s = new(); title(s, "Why 2B is the smallest model")
-lead(s, [("We tested ", {}), ("Qwen3.5-0.8B", {"bold": True, "color": WHITE}),
-         (" as the small model on the 12 prompts the router sends to the 2B, with thinking off.", {})])
-for i, (h, a, b, c) in enumerate([
-        ("Wrong answers", "3 of 12", "1 of 12", RED),
-        ("Mean latency", f"{M['ab_08b_s']} s", f"{M['ab_2b_s']} s", CYAN),
-        ("Weights", "1.43 GiB", "3.56 GiB", ORANGE)]):
-    x = 0.64 + i * 4.1
-    rect(s, x, 2.35, 3.85, 2.2, CARD, EDGE); rect(s, x, 2.35, 0.07, 2.2, c)
-    txt(s, x + 0.3, 2.55, 3.4, 0.35, [[(h, {"bold": True, "color": WHITE})]], size=16)
-    txt(s, x + 0.3, 3.05, 1.6, 0.3, ["0.8B"], size=12, color=GREY)
-    txt(s, x + 0.3, 3.35, 1.6, 0.6, [[(a, {"bold": True, "color": c})]], size=26)
-    txt(s, x + 2.0, 3.05, 1.6, 0.3, ["2B"], size=12, color=GREY)
-    txt(s, x + 2.0, 3.35, 1.6, 0.6, [[(b, {"bold": True, "color": WHITE})]], size=26)
-callout(s, 4.85, [(f"The 0.8B saved about 20 ms, but routing already costs about {M['route_ms']} ms. ", {"bold": True, "color": WHITE}),
-                  ("It said Paris is in \"Europe/London\" and a non-leap year has 366 days. Saving 20 ms is not worth wrong facts.", {})],
-        h=1.05, accent=RED)
-notes(s, f"""
-We asked: could the small slot be even smaller? Qwen3.5-0.8B is the only current option below 2B.
-On the twelve prompts the router actually sends to the small model, the 0.8B was wrong three times, the 2B once. Mean latency {M['ab_08b_s']} versus {M['ab_2b_s']} seconds, which disappears next to the router's own overhead.
-So the 2B stays. Pick the smallest model that is still right, not the smallest model.
-""")
-
 # 14. Part 2
 divider("Part 2: Hands-On", "Three models, a router and a Dashboard on your GPU",
         "Now you drive. Open the notebook.")
@@ -618,7 +594,7 @@ notes(s, "Thank you. Questions.")
 # ============================================================================ notes + section 2
 from talk_notes import talk_notes
 WORKSHOP = list(prs.slides)
-assert len(WORKSHOP) == 24, len(WORKSHOP)
+assert len(WORKSHOP) == 23, len(WORKSHOP)
 for i, t in talk_notes(M).items():
     notes(WORKSHOP[i - 1], t)
 exec(open(os.path.join(HERE, "deep_dive.py")).read())

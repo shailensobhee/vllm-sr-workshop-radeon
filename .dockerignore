@@ -1,0 +1,12 @@
+.git
+.venv-sr
+.venv-build
+hf-cache
+configs/models
+configs/.vllm-sr*
+configs/.sr-bench
+logs
+scratch
+deck/render
+**/__pycache__
+**/.ipynb_checkpoints

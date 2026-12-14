@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Start (or check) the whole workshop stack inside the pod, without Docker:
+#   3 x vllm serve (Qwen3.5 2B / 4B / 9B) -> vLLM SR router (CPU decision model) -> Dashboard :9000
+# Idempotent: anything already running is left alone. Logs: $VSR_LOG_DIR (default /workspace/logs).
+#
+#   vsr-start            start everything, wait until a routed chat works
+#   vsr-start status     one line per service
+#   vsr-start stop       stop everything
+set -euo pipefail
+WS=${WORKSHOP_DIR:-/workspace/vllm-sr-workshop-radeon}
+[ -d "$WS" ] || WS=/opt/vllm-sr/workshop
+cd "$WS"
+export VSR_LOG_DIR=${VSR_LOG_DIR:-/workspace/logs}
+PY=/opt/vllm-sr/venv/bin/python
+CONFIG=${VSR_CONFIG:-configs/workshop.yaml}
+
+exec "$PY" - "${1:-start}" "$CONFIG" <<'EOF'
+import sys, time
+import sr_utils as sr
+action, config = sys.argv[1], sys.argv[2]
+if action == "status":
+    print(sr.cli("status").stdout, end="")
+    sys.exit(0)
+if action == "stop":
+    print(sr.cli("stop").stdout, end="")
+    sr.stop_fleet()
+    print("backends stopped")
+    sys.exit(0)
+import requests
+t0 = time.time()
+total = sr.gpu_memory()[0]
+for b in sr.FLEET:
+    try:
+        up = requests.get(f"http://localhost:{b['port']}/v1/models", timeout=3).ok
+    except requests.RequestException:
+        up = False
+    if up:
+        print(f"{b['name']:10s} already running")
+        continue
+    sr.start_backend(b, total)
+    sr.wait_backend(b)          # one at a time: each vLLM profiles free VRAM at start
+try:
+    up = "vllm-sr/auto" in requests.get(f"{sr.ROUTER}/v1/models", timeout=3).text
+except requests.RequestException:
+    up = False
+if not up:
+    print(sr.cli("serve", "--config", config).stdout, end="")
+sr.wait_router()
+res = sr.ask("What is the capital of Japan?", max_tokens=32)
+sr.show(res)
+print(f"stack ready in {time.time() - t0:.0f} s")
+EOF

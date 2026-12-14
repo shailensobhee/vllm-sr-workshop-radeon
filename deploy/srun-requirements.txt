@@ -1,0 +1,15 @@
+# vllm_srun 0.2.0 runtime deps (the Router's CPU decision-model server).
+# Exact versions of the set proven natively on 2026-12-14 (router + chat + route preview + usage).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.14.1+cpu
+numpy==2.5.5
+safetensors==0.8.0
+tokenizers==0.23.3
+huggingface-hub==2.7.0
+starlette==1.10.0
+uvicorn==0.56.0
+uvloop==0.24.0
+httptools==0.9.0
+prometheus-client==0.26.0
+pyyaml==6.0.4
+backports-zstd==1.9.0

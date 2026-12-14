@@ -257,3 +257,13 @@ def usage(since_s):
     """Spend + savings the router recorded in the last since_s seconds (`vllm-sr usage`)."""
     import math
     return json.loads(cli("usage", "--since", f"{math.ceil(since_s)}s", "--json").stdout)
+
+
+# ---------------------------------------------------------------------------
+# Cloud notebook pods have no Docker: the workshop image ships the services as plain
+# processes instead (same cells, same ports). See sr_native.py.
+# ---------------------------------------------------------------------------
+if os.environ.get("VSR_NATIVE") == "1" or (
+        shutil.which("docker") is None and os.path.exists("/opt/vllm-sr/bin/router")):
+    import sr_native
+    sr_native.install(globals())

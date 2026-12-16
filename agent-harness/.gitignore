@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+# router state and its downloaded decision model (created next to the config)
+configs/.vllm-sr/
+configs/.sr-bench/
+configs/models/
+# Hermes runtime state; only config.yaml is ours
+hermes-home/*
+!hermes-home/config.yaml
+tools/
+data/compare_run*.json

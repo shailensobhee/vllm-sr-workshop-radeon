@@ -1,0 +1,368 @@
+{
+ "Qwen/Qwen3.5-9B": [
+  {
+   "id": "hello",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B",
+   "steps": 1,
+   "seconds": 0.16199469566345215,
+   "cost": 0.0001617,
+   "answer": "I'm your workshop assistant on an AMD GPU workstation. How can I help you?"
+  },
+  {
+   "id": "up9b",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.37719035148620605,
+   "cost": 0.0003774,
+   "answer": "Yes, the 9B backend (Qwen/Qwen3.5-9B) is currently up on port 8003."
+  },
+  {
+   "id": "used",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.2512376308441162,
+   "cost": 0.00033929999999999995,
+   "answer": "40.8 GiB of VRAM are in use."
+  },
+  {
+   "id": "port",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.36644577980041504,
+   "cost": 0.0013698,
+   "answer": "The Dashboard uses port **8700**."
+  },
+  {
+   "id": "price4b",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.5267837047576904,
+   "cost": 0.0009891,
+   "answer": "According to `configs/agent-routing.yaml`, Qwen3.5-4B costs **$0.10 per 1M prompt tokens**."
+  },
+  {
+   "id": "percent",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.3973197937011719,
+   "cost": 0.0003777,
+   "answer": "12.5% of 3,840 is 480."
+  },
+  {
+   "id": "cost2b",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.9614315032958984,
+   "cost": 0.0010593,
+   "answer": "The prompt price for Qwen3.5-2B is $0.05 per 1M tokens.\n\nCalculation:\n50,000 tokens = 0.05 M tokens\nCost = 0.05 * $0.05 = $0.0025\n\n50,000 prompt tokens would cost **$0.0025**."
+  },
+  {
+   "id": "count",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.3053896427154541,
+   "cost": 0.0004863,
+   "answer": "The file contains 8 tasks."
+  },
+  {
+   "id": "summary",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.8081305027008057,
+   "cost": 0.0011445000000000001,
+   "answer": "harness.py implements a simple agent loop that sends tasks to a model router, which can invoke four local tools (GPU memory, model listing, file reading, and calculator) before returning an answer. It supports both per-step and per-task routing modes, logging each step's model choice, latency, and tool usage."
+  },
+  {
+   "id": "top",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.4758622646331787,
+   "cost": 0.0009741,
+   "answer": "The decision with the highest priority is **`hard-to-9b`** with a priority of **300**."
+  },
+  {
+   "id": "pow",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.36740994453430176,
+   "cost": 0.00036449999999999997,
+   "answer": "2 to the power of 20 is 1,048,576."
+  },
+  {
+   "id": "bye",
+   "mode": "Qwen/Qwen3.5-9B",
+   "ok": true,
+   "models": "9B",
+   "steps": 1,
+   "seconds": 0.10894203186035156,
+   "cost": 0.0001515,
+   "answer": "You're welcome! Have a great day!"
+  }
+ ],
+ "per-task": [
+  {
+   "id": "hello",
+   "mode": "per-task",
+   "ok": true,
+   "models": "2B",
+   "steps": 1,
+   "seconds": 0.07194924354553223,
+   "cost": 2.575e-05,
+   "answer": "I am a workshop assistant on an AMD GPU workstation."
+  },
+  {
+   "id": "up9b",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.3712654113769531,
+   "cost": 0.00037620000000000004,
+   "answer": "Yes, the 9B backend (Qwen/Qwen3.5-9B) is up on port 8003."
+  },
+  {
+   "id": "used",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.25530147552490234,
+   "cost": 0.0003405,
+   "answer": "40.8 GiB of VRAM are currently in use."
+  },
+  {
+   "id": "port",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.36223721504211426,
+   "cost": 0.0013698,
+   "answer": "The Dashboard uses port **8700**."
+  },
+  {
+   "id": "price4b",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.4960634708404541,
+   "cost": 0.0009843,
+   "answer": "According to the config, Qwen3.5-4B costs **$0.10 per 1M prompt tokens**."
+  },
+  {
+   "id": "percent",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.3926537036895752,
+   "cost": 0.0003777,
+   "answer": "12.5% of 3,840 is 480."
+  },
+  {
+   "id": "cost2b",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.9048173427581787,
+   "cost": 0.0010497,
+   "answer": "The prompt price for Qwen3.5-2B is $0.05 per 1M tokens.\n\nCalculation:\n50,000 tokens = 0.05 M tokens\nCost = 0.05 * $0.05 = $0.0025\n\n**Cost: $0.0025**"
+  },
+  {
+   "id": "count",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.3090388774871826,
+   "cost": 0.0004863,
+   "answer": "The file contains 8 tasks."
+  },
+  {
+   "id": "summary",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.9083175659179688,
+   "cost": 0.0011577000000000002,
+   "answer": "harness.py implements a simple agent loop that sends tasks to a model router, which dispatches steps to backend models and executes four local tools (gpu_memory, list_models, read_file, calculator). It runs the task in either per-step or per-task mode, tracking each model decision, tool call, and latency until an answer is returned or the step limit is reached."
+  },
+  {
+   "id": "top",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.47772884368896484,
+   "cost": 0.0009741,
+   "answer": "The decision with the highest priority is **`hard-to-9b`** with a priority of **300**."
+  },
+  {
+   "id": "pow",
+   "mode": "per-task",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.36490893363952637,
+   "cost": 0.00036449999999999997,
+   "answer": "2 to the power of 20 is 1,048,576."
+  },
+  {
+   "id": "bye",
+   "mode": "per-task",
+   "ok": true,
+   "models": "2B",
+   "steps": 1,
+   "seconds": 0.06939458847045898,
+   "cost": 2.525e-05,
+   "answer": "You're welcome! Have a great day!"
+  }
+ ],
+ "per-step": [
+  {
+   "id": "hello",
+   "mode": "per-step",
+   "ok": true,
+   "models": "2B",
+   "steps": 1,
+   "seconds": 0.06980371475219727,
+   "cost": 2.575e-05,
+   "answer": "I am a workshop assistant on an AMD GPU workstation."
+  },
+  {
+   "id": "up9b",
+   "mode": "per-step",
+   "ok": true,
+   "models": "9B-4B",
+   "steps": 2,
+   "seconds": 0.3003513813018799,
+   "cost": 0.00022820000000000002,
+   "answer": "Yes, the 9B backend (Qwen/Qwen3.5-9B) is currently up."
+  },
+  {
+   "id": "used",
+   "mode": "per-step",
+   "ok": true,
+   "models": "9B-4B",
+   "steps": 2,
+   "seconds": 0.23388123512268066,
+   "cost": 0.00021989999999999998,
+   "answer": "40.8 GiB of VRAM is in use."
+  },
+  {
+   "id": "port",
+   "mode": "per-step",
+   "ok": true,
+   "models": "9B-4B",
+   "steps": 2,
+   "seconds": 0.3434717655181885,
+   "cost": 0.0005717999999999999,
+   "answer": "The Dashboard uses port **8700**."
+  },
+  {
+   "id": "price4b",
+   "mode": "per-step",
+   "ok": true,
+   "models": "9B-4B",
+   "steps": 2,
+   "seconds": 0.48810505867004395,
+   "cost": 0.00045089999999999996,
+   "answer": "According to `configs/agent-routing.yaml`, **Qwen3.5-4B** costs **$0.10 per 1M prompt tokens**."
+  },
+  {
+   "id": "percent",
+   "mode": "per-step",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.3980376720428467,
+   "cost": 0.0003777,
+   "answer": "12.5% of 3,840 is 480."
+  },
+  {
+   "id": "cost2b",
+   "mode": "per-step",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.8379707336425781,
+   "cost": 0.0010401,
+   "answer": "The prompt price for Qwen3.5-2B is $0.05 per 1M tokens.\n\nCost for 50,000 tokens:\n$0.05 * (50,000 / 1,000,000) = $0.0025"
+  },
+  {
+   "id": "count",
+   "mode": "per-step",
+   "ok": false,
+   "models": "9B-4B",
+   "steps": 2,
+   "seconds": 0.29834556579589844,
+   "cost": 0.00027830000000000004,
+   "answer": "The file contains 9 tasks."
+  },
+  {
+   "id": "summary",
+   "mode": "per-step",
+   "ok": true,
+   "models": "9B-4B",
+   "steps": 2,
+   "seconds": 0.731978178024292,
+   "cost": 0.0004986999999999999,
+   "answer": "harness.py implements a simple agent loop that sends each step to a router, which routes to one of four local tools (gpu_memory, list_models, read_file, calculator) or a model endpoint. It runs the agent in either per-step or per-task mode, tracking latency, model selection, and tool calls for each step."
+  },
+  {
+   "id": "top",
+   "mode": "per-step",
+   "ok": true,
+   "models": "9B-4B",
+   "steps": 2,
+   "seconds": 0.42418670654296875,
+   "cost": 0.00044169999999999995,
+   "answer": "The decision with the highest priority is **hard-to-9b** with a priority of **300**."
+  },
+  {
+   "id": "pow",
+   "mode": "per-step",
+   "ok": true,
+   "models": "9B-9B",
+   "steps": 2,
+   "seconds": 0.3754851818084717,
+   "cost": 0.00036449999999999997,
+   "answer": "2 to the power of 20 is 1,048,576."
+  },
+  {
+   "id": "bye",
+   "mode": "per-step",
+   "ok": true,
+   "models": "2B",
+   "steps": 1,
+   "seconds": 0.07454395294189453,
+   "cost": 2.525e-05,
+   "answer": "You're welcome! Have a great day!"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+[
+  {"id": "greet",     "task": "Hi! What can you help me with?",
+   "check": {"type": "nonempty"}},
+  {"id": "models",    "task": "Which language models does this machine serve?",
+   "check": {"type": "contains_all", "values": ["2B", "4B", "9B"]}},
+  {"id": "vram",      "task": "How much GPU memory is free right now?",
+   "check": {"type": "tool_used", "tool": "gpu_memory"}},
+  {"id": "policy",    "task": "Read configs/agent-routing.yaml and tell me which model answers a step that reads a tool result.",
+   "check": {"type": "contains_all", "values": ["4B"]}},
+  {"id": "price",     "task": "In configs/agent-routing.yaml, what does Qwen3.5-9B cost per 1M completion tokens? What would 2,000 requests of 600 completion tokens each cost on it?",
+   "check": {"type": "contains_any", "values": ["1.44"]}},
+  {"id": "fit",       "task": "Model weights take about 2 GiB per billion parameters in bf16. Using the free GPU memory right now, how many billion parameters would fit, keeping 20% free for the KV cache?",
+   "check": {"type": "tool_used", "tool": "gpu_memory"}},
+  {"id": "math",      "task": "What is (17 * 23) + (144 / 12)? Use the calculator.",
+   "check": {"type": "contains_any", "values": ["403"]}},
+  {"id": "thanks",    "task": "Thanks, that is all for today!",
+   "check": {"type": "nonempty"}}
+]

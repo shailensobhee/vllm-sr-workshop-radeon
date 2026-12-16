@@ -1,0 +1,12 @@
+# Workshop-only Hermes Agent config: HERMES_HOME=./hermes-home keeps it apart from ~/.hermes.
+# The one change that matters: the model endpoint is the router, and the model is vllm-sr/auto.
+model:
+  default: "vllm-sr/auto"
+  provider: "custom"
+  base_url: "http://localhost:8899/v1"
+  api_key: "none"
+  # Hermes refuses windows under 64K. The backends serve 32K on the 48 GB budget, so
+  # keep the workshop tasks short; Hermes compresses history long before 32K anyway.
+  context_length: 65536
+platform_toolsets:
+  cli: [terminal, file]

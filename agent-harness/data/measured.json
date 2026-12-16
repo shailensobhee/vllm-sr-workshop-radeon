@@ -1,0 +1,53 @@
+{
+ "fleet_s": 477,
+ "serve_s": 16,
+ "vram_in_use_gib": 40.3,
+ "route_ms": 158,
+ "modes": [
+  {
+   "mode": "all on 9B",
+   "passed": "8/8",
+   "steps": 15,
+   "seconds": 4.5,
+   "cost_usd": 0.004213,
+   "vs_first": "baseline"
+  },
+  {
+   "mode": "per task",
+   "passed": "8/8",
+   "steps": 15,
+   "seconds": 4.6,
+   "cost_usd": 0.003912,
+   "vs_first": "-7%"
+  },
+  {
+   "mode": "per step",
+   "passed": "8/8",
+   "steps": 16,
+   "seconds": 3.9,
+   "cost_usd": 0.002836,
+   "vs_first": "-33%"
+  }
+ ],
+ "split": {
+  "all on 9B": {
+   "2B": 0,
+   "4B": 0,
+   "9B": 15
+  },
+  "per task": {
+   "2B": 2,
+   "4B": 0,
+   "9B": 13
+  },
+  "per step": {
+   "2B": 2,
+   "4B": 6,
+   "9B": 8
+  }
+ },
+ "route_ms_first": 158,
+ "route_ms_later": 1.2,
+ "route_samples_first": 24,
+ "route_samples_later": 27
+}

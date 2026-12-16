@@ -1,0 +1,209 @@
+# Solution to Part 8 ("your turn"): agent-routing.yaml plus a confidence threshold on depth.
+# vLLM Semantic Router config for the agent routing workshop (vllm-sr v0.5.0, schema v0.5)
+#
+# The client is an agent: it calls the model once per step, and every call reaches
+# the router as its own request. This policy looks at WHERE the agent is in its
+# loop, not only at what the user asked:
+#
+#   a fresh request that needs tools    -> Qwen3.5-9B  (pick the right tool, plan)
+#   a step that reads a tool's result   -> Qwen3.5-4B  (summarize, answer from data)
+#   a hard step at any point            -> Qwen3.5-9B  (multi-step reasoning, maths, code)
+#   everything else                     -> Qwen3.5-2B  (greetings, short replies)
+#
+# Per step or per task: with no session headers, every step is routed on its own.
+# When the agent sends x-session-id and x-conversation-id, conversation
+# protection keeps the model it started with while the tool cycle runs.
+# Protection can only keep a model the matched decision allows, so each decision
+# lists its preferred model FIRST (the static algorithm picks it) and then the
+# models it may keep. hard-to-9b lists only the 9B: hard steps never go smaller.
+#
+# PRICES ARE NOTIONAL. Local models bill no tokens. The per-1M-token rates are
+# illustrative, chosen so that cost differences between model sizes look realistic. They are not quotes.
+version: v0.5
+
+listeners:
+  - name: "http-8899"
+    address: "0.0.0.0"
+    port: 8899
+    timeout: "300s"
+
+global:
+  router:
+    headers:
+      debug: any            # lets the notebook ask for the matched signals
+    learning:
+      enabled: true
+      adaptation:
+        enabled: false
+      protection:
+        enabled: true
+        scope: conversation
+  plugins:
+    - type: router_replay   # records every request and its cost for Dashboard Insights
+      configuration:
+        enabled: true
+        cost_baseline_model: "Qwen/Qwen3.5-9B"
+
+providers:
+  defaults:
+    model: "Qwen/Qwen3.5-2B"
+  models:
+    - name: "Qwen/Qwen3.5-2B"
+      param_size: "2B"
+      context_window_size: 32768
+      reasoning: {family: qwen3}
+      pricing: {currency: USD, prompt_per_1m: 0.05, completion_per_1m: 0.20}
+      backend_refs:
+        - name: "small"
+          provider: vllm
+          endpoint: "qwen35-2b:8001"
+          protocol: "http"
+          weight: 100
+    - name: "Qwen/Qwen3.5-4B"
+      param_size: "4B"
+      context_window_size: 32768
+      reasoning: {family: qwen3}
+      pricing: {currency: USD, prompt_per_1m: 0.10, completion_per_1m: 0.40}
+      backend_refs:
+        - name: "medium"
+          provider: vllm
+          endpoint: "qwen35-4b:8002"
+          protocol: "http"
+          weight: 100
+    - name: "Qwen/Qwen3.5-9B"
+      param_size: "9B"
+      context_window_size: 32768
+      reasoning: {family: qwen3}
+      pricing: {currency: USD, prompt_per_1m: 0.30, completion_per_1m: 1.20}
+      backend_refs:
+        - name: "large"
+          provider: vllm
+          endpoint: "qwen35-9b:8003"
+          protocol: "http"
+          weight: 100
+
+recipes:
+  - name: default
+    signals:
+      # Conversation signals: read the request's structure, no model involved.
+      conversation:
+        - name: has_tools
+          description: The request declares at least one tool.
+          feature:
+            type: count
+            source:
+              type: tool_definition
+          predicate:
+            gte: 1
+        - name: tool_loop
+          description: The agent is inside a tool cycle; the latest message is a tool result.
+          feature:
+            type: exists
+            source:
+              type: active_tool_loop
+      # A deterministic escape hatch for explicit requests for careful work.
+      keywords:
+        - name: explicit_deep_dive
+          operator: OR
+          method: regex
+          case_sensitive: false
+          keywords: ["\\bstep[- ]by[- ]step\\b", "\\bprove\\b", "\\bderive\\b"]
+      # systemone signals: questions the decision model answers, all in one call.
+      systemone:
+        - name: task
+          description: What kind of work the request asks for.
+          question:
+            type: choice
+            instructions: What kind of work does this request ask for?
+            choices:
+              - key: chat
+                description: Casual conversation, greetings, thanks or a question about the assistant itself
+              - key: lookup
+                description: Finding or checking a fact, a file, a setting or a number
+              - key: writing
+                description: Writing, rewriting or summarizing text
+              - key: analysis
+                description: Calculating, comparing options, planning or reasoning through a problem
+        - name: depth
+          description: How much reasoning the request needs.
+          question:
+            type: choice
+            instructions: How much reasoning does a strong expert need to answer this request well?
+            choices:
+              - key: instant
+                description: Answer immediately, with no thinking
+              - key: light
+                description: A little thought, one or two simple steps
+              - key: multi_step
+                description: Multi-step reasoning, a calculation or a careful check
+          # Your turn: a label now counts only when the decision model is at least 70% sure.
+          # "Which language models does this machine serve?" scored multi_step at 0.60.
+          predicate:
+            gte: 0.7
+    decisions:
+      # Higher priority is checked first.
+      - name: hard-to-9b
+        description: Multi-step reasoning goes to the 9B at any step of the loop.
+        priority: 300
+        rules:
+          operator: OR
+          on_unknown: no_match
+          conditions:
+            - type: keyword
+              name: explicit_deep_dive
+            - type: systemone
+              name: depth
+              label: multi_step
+        modelRefs:
+          - model: "Qwen/Qwen3.5-9B"
+            use_reasoning: false
+      - name: tool-results-to-4b
+        description: Reading a tool result and answering from it goes to the 4B.
+        priority: 250
+        rules:
+          operator: AND
+          on_unknown: no_match
+          conditions:
+            - type: conversation
+              name: tool_loop
+        modelRefs:
+          - model: "Qwen/Qwen3.5-4B"
+            use_reasoning: false
+          - model: "Qwen/Qwen3.5-9B"
+            use_reasoning: false
+          - model: "Qwen/Qwen3.5-2B"
+            use_reasoning: false
+      - name: plan-tools-to-9b
+        description: A fresh request that needs tools goes to the 9B, which picks the tool.
+        priority: 200
+        rules:
+          operator: AND
+          on_unknown: no_match
+          conditions:
+            - type: conversation
+              name: has_tools
+            - operator: NOT
+              conditions:
+                - type: systemone
+                  name: task
+                  label: chat
+        modelRefs:
+          - model: "Qwen/Qwen3.5-9B"
+            use_reasoning: false
+          - model: "Qwen/Qwen3.5-4B"
+            use_reasoning: false
+          - model: "Qwen/Qwen3.5-2B"
+            use_reasoning: false
+      - name: easy-to-2b
+        description: Everything else (greetings, short replies) goes to the 2B.
+        priority: 100
+        rules:
+          operator: AND
+          conditions: []
+        modelRefs:
+          - model: "Qwen/Qwen3.5-2B"
+            use_reasoning: false
+          - model: "Qwen/Qwen3.5-4B"
+            use_reasoning: false
+          - model: "Qwen/Qwen3.5-9B"
+            use_reasoning: false

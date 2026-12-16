@@ -61,6 +61,8 @@ The router does three things for every request, which for an agent means every s
 | **Decisions** | Rules over signals, checked from the highest priority down; the first match wins | `hard-to-9b` (300), `tool-results-to-4b` (250), `plan-tools-to-9b` (200), `easy-to-2b` (100, the catch-all) |
 | **Model** | The decision names the backend | 2B, 4B or 9B, each a normal vLLM server |
 
+> **The decision model** is a small model inside the router (`vela3-fast`), separate from the three Qwen models. It never answers the user. It only answers the multiple-choice questions written in the router's config, such as "what kind of task is this?", and gives each choice a confidence score. It runs on the CPU, and `vllm-sr` downloads it the first time the router starts.
+
 This is one agent step through the router:
 
 ![request lifecycle per step](docs/diagrams/02-lifecycle-per-step.png)
@@ -194,6 +196,26 @@ conversation:
       source:
         type: active_tool_loop
 ```
+
+`task` and `depth` are questions for the decision model, written in plain English in the same file:
+
+```yaml
+systemone:
+  - name: depth
+    description: How much reasoning the request needs.
+    question:
+      type: choice
+      instructions: How much reasoning does a strong expert need to answer this request well?
+      choices:
+        - key: instant
+          description: Answer immediately, with no thinking
+        - key: light
+          description: A little thought, one or two simple steps
+        - key: multi_step
+          description: Multi-step reasoning, a calculation or a careful check
+```
+
+The decision model picks one choice and gives it a confidence score. You will use that score in Part 8.
 
 Four decisions turn the signals into a model:
 

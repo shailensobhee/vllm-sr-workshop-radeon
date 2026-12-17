@@ -13,20 +13,20 @@ md(r"""
 **Software:** ROCm, Docker, vLLM `v0.35.0` (ROCm image), vLLM Semantic Router `v0.5.0`
 **Models:** Qwen3.5-2B, Qwen3.5-4B, Qwen3.5-9B, served side by side on the one GPU
 
-Most chat traffic is easy: greetings, quick facts, short rewrites. If every request goes to your biggest model, you pay big-model prices for small-model work. The **vLLM Semantic Router** (`vllm-sr`) sits in front of your models, reads each request, and sends it to the cheapest model that can answer it well.
+Most chat traffic is easy: greetings, quick facts, short rewrites. Send all of it to your biggest model and you pay big-model prices for work a small model could do. The vLLM Semantic Router (`vllm-sr`) sits in front of your models, reads each request and sends it to the cheapest model that can answer it well.
 
 In this notebook you will:
 
 1. Start three vLLM backends (2B, 4B, 9B) on one 48 GB GPU
 2. Install and start the vLLM Semantic Router and its Dashboard
-3. See which **signals** fire for a prompt, which **decision** wins, and which **model** answers
-4. Fix a routing mistake yourself, live, without restarting anything
+3. See which signals fire for a prompt, which decision wins and which model answers
+4. Fix a routing mistake on the running router, without a restart
 5. Replay a 30-prompt workload and measure what routing saves
-6. Go from routing to a **Mixture of Models**: Select, Cascade, Fusion and Workflow
+6. Go from routing to a Mixture of Models: Select, Cascade, Fusion and Workflow
 7. Score all four modes against two baselines (always 2B, always 9B) on questions with known answers
 8. Design your own routing policy and score it
 
-> Prices in this notebook are **notional estimates** we set in the config to make cost visible. They are not quotes for any real service.
+> The prices in this notebook are notional estimates we set in the config so cost shows up in the numbers. They are not quotes for any real service.
 """)
 
 md(r"""
@@ -59,7 +59,7 @@ md(r"""
 ---
 # Part 1: Check the GPU
 
-`sr_utils.py` (next to this notebook) holds the plumbing: Docker commands, health checks and HTTP calls. Open it any time; nothing in it is hidden magic.
+`sr_utils.py`, next to this notebook, holds the plumbing: Docker commands, health checks and HTTP calls. Open it whenever you want to see what a cell does.
 
 **Expected output:** your GPU name, its ISA (`gfx1100` on a Radeon PRO W7900) and roughly 44.7 GiB of VRAM.
 """)
@@ -82,11 +82,11 @@ Each model runs in its own vLLM container. The budget in GiB is turned into vLLM
 | `qwen35-4b` | Qwen3.5-4B | 8002 | 13.4 GiB | writing, summaries, light analysis |
 | `qwen35-9b` | Qwen3.5-9B | 8003 | 21.1 GiB | code, maths, multi-step reasoning |
 
-Two flags worth knowing:
+Two of the vLLM flags matter here:
 - `--language-model-only`: Qwen3.5 checkpoints ship a vision tower. We only send text, so we skip it and keep its memory for the KV cache.
 - `--max-model-len 8192`: long enough for chat, short enough that three models share one card.
 
-We start them **one at a time**. vLLM measures free memory when it starts, so parallel starts can race each other.
+We start them one at a time. vLLM measures free memory when it starts, so two servers starting together can both claim the same memory.
 
 **Expected output:** three `started ...` lines, then three `ready after N s` lines. The first start on a fresh machine takes a few minutes (compiling kernels and capturing CUDA graphs); later starts are faster.
 """)
@@ -132,7 +132,7 @@ md(r"""
 
 `cost_baseline_model: Qwen/Qwen3.5-9B` tells the router what to compare against: "what would this request have cost on the big model?"
 
-Let's look at the decisions, then validate the file.
+The next two cells print the decisions and validate the file.
 """)
 code(r"""
 import yaml
@@ -183,7 +183,7 @@ for k in ("x-vsr-selected-decision", "x-vsr-selected-model", "x-vsr-cost"):
 """)
 
 md(r"""
-Now four very different prompts.
+Next, four prompts of different difficulty.
 
 **Expected output:** the casual and factual prompts land on the 2B, the rewrite on the 4B, and the code and maths prompts on the 9B. Routing itself adds roughly 0.15 s (one CPU pass of the decision model).
 """)
@@ -223,7 +223,7 @@ Things to look at, in this order:
 
 ### Why did it pick that model?
 
-The Dashboard shows what happened. `vllm-sr route preview` shows **why**: it runs only the signals and decisions, calls no model, and prints every signal score.
+The Dashboard shows what happened. `vllm-sr route preview` shows why: it runs only the signals and decisions, calls no model and prints every signal score.
 
 **Expected output:** each prompt with its top `task` and `depth` scores, the matched signals, and the chosen decision.
 """)
@@ -245,7 +245,7 @@ sr.show_preview(sr.preview("What does HTTP status 404 mean?"))
 """)
 
 md(r"""
-`task` is correctly `facts`, but the decision model also scores `depth` as `deep`, so `hard-to-large` wins and a one-line lookup goes to the **9B**. It works, but it costs about six times more than it should.
+`task` is correctly `facts`, but the decision model also scores `depth` as `deep`, so `hard-to-large` wins and a one-line lookup goes to the 9B. The answer is fine; it just costs about six times what the 2B would charge.
 
 **Your task:** add a rule that sends short "what does X mean?" questions to the 2B, without touching the decision model.
 
@@ -253,7 +253,7 @@ md(r"""
 2. Add a **decision** called `definition-to-small` that fires on that signal and picks `Qwen/Qwen3.5-2B`.
 3. Give it a priority **above** `hard-to-large` (300), because the highest priority wins.
 
-Edit the cell below, then run it. It writes `configs/my-workshop.yaml`, validates it, and applies it to the **running** router: no restart.
+Edit the cell below, then run it. It writes `configs/my-workshop.yaml`, validates it and applies it to the running router without a restart.
 
 *(The solution is in `configs/exercise-solution.yaml`.)*
 """)
@@ -357,7 +357,7 @@ plt.tight_layout(); plt.show()
 md(r"""
 ### Where did the router get it wrong?
 
-Savings mean nothing if quality drops, so look at the mismatches: prompts we labelled `small` that went to a bigger model (over-routing costs money), and prompts we labelled `large` that went to a smaller one (under-routing costs quality).
+A saving only counts if the answers stay good, so check the mismatches: prompts we labelled `small` that went to a bigger model (over-routing costs money), and prompts we labelled `large` that went to a smaller one (under-routing costs quality).
 
 **Expected output:** a short list. Over-routes of simple lookups (like the 404 question) are the usual pattern; Part 5 showed how to fix them with a keyword rule.
 """)
@@ -377,7 +377,7 @@ Open **Requests** in the Dashboard: all 30 are there with decision, model and co
 ---
 # Part 7: From routing to Mixture of Models
 
-So far the router has **picked one model per request**. A Mixture of Models (MoM) can also make models **work together** on one request. vLLM-SR has four ways to do it, and each one is a recipe in the same config:
+So far the router has picked one model per request. In a Mixture of Models (MoM), several models can also work on the same request. vLLM-SR has four ways to do this, and each one is a recipe in the same config:
 
 | Mode | `model` you send | What happens | Algorithm in the config |
 |---|---|---|---|
@@ -386,7 +386,7 @@ So far the router has **picked one model per request**. A Mixture of Models (MoM
 | **Fusion** | `vllm-sr/fusion` | 2B and 4B answer in parallel; the 9B compares them and writes the final answer | `fusion` |
 | **Workflow** | `vllm-sr/flow` | The 4B drafts; the 9B reviews and finalizes | `workflows` |
 
-Fusion and Workflow are marked **experimental** upstream (v0.5.0). The app still only changes the `model` field.
+Fusion and Workflow are marked experimental upstream (v0.5.0). From the app's side, only the `model` field changes.
 
 Load the MoM config: it keeps everything from `workshop.yaml` and adds three recipes behind three new entrypoints.
 
@@ -400,7 +400,7 @@ print([m["id"] for m in requests.get(f"{sr.ROUTER}/v1/models").json()["data"]])
 """)
 
 md(r"""
-Look at the new parts of the config. The cascade accepts an answer when the model's **average token probability** is at least `gte`; otherwise it moves to the next size up.
+Here are the new parts of the config. The cascade accepts an answer when the model's average token probability is at least `gte`; otherwise it moves to the next size up.
 """)
 code(r"""
 import yaml
@@ -440,7 +440,7 @@ md(r"""
 ---
 # Part 8: Measure the modes against two baselines
 
-`data/mom/mom_eval.json` has 24 questions with **known answers**: 12 easy facts and 12 multi-step maths problems from the GSM8K test set. We score every mode, plus the two baselines: **always the 2B** (cheapest) and **always the 9B** (strongest).
+`data/mom/mom_eval.json` has 24 questions with known answers: 12 easy facts and 12 multi-step maths problems from the GSM8K test set. We score every mode plus two baselines, always the 2B (cheapest) and always the 9B (strongest).
 
 - **acc**: correct answers out of 24 (the last `ANSWER:` line, numbers compared exactly).
 - **cost**: the router's own `x-vsr-cost`, summed (notional prices from Part 3).
@@ -477,8 +477,8 @@ md(r"""
 ### Read the result
 
 - **Select** should match the 9B on quality while sending easy questions to smaller models.
-- **Cascade** is the cheapest way to fix the 2B's misses **only if** the confidence signal is right. Look at its wrong answers below: a confident wrong answer is never escalated. Token probability measures how sure the model is, not whether it is correct.
-- **Fusion** and **Workflow** pay roughly 3 model calls per request. That buys the most on hard questions and nothing on easy ones.
+- **Cascade** is the cheapest way to fix the 2B's misses, but only when the confidence signal is right. Check its wrong answers below: a confident wrong answer is never escalated, because token probability measures how sure the model is, not whether it is correct.
+- **Fusion** and **Workflow** make roughly 3 model calls per request. The extra calls help most on hard questions and add nothing on easy ones.
 """)
 code(r"""
 for r in results["Cascade"]:
@@ -518,12 +518,12 @@ md(r"""
 ---
 # Summary
 
-- **One API, many models.** Your app calls `vllm-sr/auto`; the router picks the backend per request.
-- **Signals** are cheap questions about the prompt (here: a small decision model on the CPU, plus a regex). **Decisions** are priority-ordered rules over signals. The highest matching priority wins.
-- **Three current models fit one 48 GB Radeon PRO W7900** with fixed VRAM budgets.
-- **Routing policy is config.** You changed it live with `vllm-sr config apply` and checked it with `vllm-sr route preview`, with no restarts and no code changes.
-- **Cost is measurable.** The router records actual vs baseline spend per request (`vllm-sr usage`, Dashboard).
-- **Routing grows into a Mixture of Models.** Select picks one model; Cascade escalates on low confidence; Fusion merges a panel through a judge; Workflow chains roles. Each is a recipe behind its own `model` name, measured here against always-2B and always-9B.
+- Your app calls one model name, `vllm-sr/auto`, and the router picks the backend for each request.
+- Signals are cheap questions about the prompt (here, a small decision model on the CPU plus a regex). Decisions are rules over signals, and the highest matching priority wins.
+- Three current models fit on one 48 GB Radeon PRO W7900 with fixed VRAM budgets.
+- The routing policy is a config file. You changed it on the running router with `vllm-sr config apply` and checked it with `vllm-sr route preview`, without restarts or code changes.
+- The router records actual and baseline spend for every request, so you can read the saving from `vllm-sr usage` or the Dashboard.
+- The same router runs a Mixture of Models. Select picks one model, Cascade escalates on low confidence, Fusion has a judge merge a panel's answers and Workflow chains roles. Each is a recipe behind its own `model` name, and you measured all four against always-2B and always-9B.
 
 # Exercises
 
